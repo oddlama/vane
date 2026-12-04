@@ -19,6 +19,15 @@ the TLS section below). Only a SHA-256 hash of it is stored. Every endpoint requ
 `GET /events` is a server-sent-events stream. The first event is always `snapshot`; an idle stream
 receives a `: ping` comment every 15 seconds.
 
+Bridges that cannot hold a connection open, such as apps running on the BUSY Bar itself, poll
+instead: `GET /events?poll=<seconds>&session=<id>`. Each answer is the same server-sent-events
+text, holding every event queued since the previous poll; when none is queued, the answer waits up
+to `<seconds>` (at most 25) for one and may be empty. The `X-Busybar-Session` response header
+names the session that keeps the queue between polls; pass it back as `session`. Without it, or
+when it names a session that ended, a new session starts with a `snapshot`. A session counts as a
+connected bridge until it goes a minute without a poll, and ends like a stream would: after
+`server.stop`, a new `/busybar link`, or when it falls 1024 events behind.
+
 | Event                                            | Sent to                                   | Source                                                                         |
 |--------------------------------------------------|-------------------------------------------|--------------------------------------------------------------------------------|
 | `snapshot`                                       | the connecting bridge                     | on connect                                                                     |

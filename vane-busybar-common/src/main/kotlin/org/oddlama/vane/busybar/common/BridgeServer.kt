@@ -12,17 +12,26 @@ import java.security.MessageDigest
 import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.security.SecureRandom
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.locks.ReentrantLock
 import javax.net.ssl.SSLContext
 
 /**
  * HTTP server that BUSY Bar bridges connect to, serving HTTPS when given a TLS context.
  *
  * - `GET /events` keeps a server-sent-events stream open. The first event is always `snapshot`.
+ * - `GET /events?poll=<seconds>[&session=<id>]` is the same stream in pieces, for bridges that cannot
+ *   hold a connection open, such as apps on the BUSY Bar itself. Each answer holds the events queued
+ *   since the previous poll; with none, it waits up to `<seconds>` for one. The session id, sent in
+ *   the [SESSION_HEADER] response header, keeps the queue between polls; without it, or when it is
+ *   unknown or expired, a new session starts with a `snapshot`. A session counts as a connected
+ *   bridge until it goes [SESSION_TIMEOUT_MS] without a poll.
  * - `POST /action` accepts a JSON request such as `{"type":"presence.set","busy":true}`.
  * - `GET /icon` returns the server icon as PNG, with an ETag the snapshot also carries. Behind a
  *   proxy, each bridge gets the icon of the server its owner is on, see [Host.iconKey].
@@ -58,10 +67,21 @@ class BridgeServer(private val host: Host, private val heads: Heads, private val
         fun iconKey(player: UUID): String? = null
     }
 
-    /** One connected bridge. */
-    private class Client(val player: UUID) {
+    /** One connected bridge: a stream, or a poll session when [session] is set. */
+    private class Client(val player: UUID, val session: String? = null) {
         /** Encoded frames waiting to be written, ended by [CLOSE]. One extra slot keeps room for it. */
         val queue = LinkedBlockingQueue<String>(QUEUE_CAPACITY + 1)
+
+        /** Held while a poll of this session is answered, so overlapping polls take turns. */
+        val pollLock = ReentrantLock()
+
+        /** When this session was last polled, from [System.nanoTime]. */
+        @Volatile
+        var lastPoll: Long = System.nanoTime()
+
+        /** Set once the session is over; later polls naming it start a new one. */
+        @Volatile
+        var ended = false
     }
 
     /** The server icon as served by `/icon`. */
@@ -69,9 +89,15 @@ class BridgeServer(private val host: Host, private val heads: Heads, private val
 
     private var httpServer: HttpServer? = null
     private var executor: ExecutorService? = null
+    private var sweeper: ScheduledExecutorService? = null
 
     /** Connected bridges. */
     private val clients = CopyOnWriteArrayList<Client>()
+
+    /** Poll sessions by id; each is also in [clients]. */
+    private val sessions = ConcurrentHashMap<String, Client>()
+
+    private val random = SecureRandom()
 
     /** Monotonic SSE event id. */
     private val nextId = AtomicLong()
@@ -122,11 +148,16 @@ class BridgeServer(private val host: Host, private val heads: Heads, private val
                 start()
             }
             executor = exec
+            sweeper = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("busybar-poll-sweeper").factory())
+                .apply { scheduleWithFixedDelay(::expireSessions, SWEEP_SECONDS, SWEEP_SECONDS, TimeUnit.SECONDS) }
         } catch (e: IOException) {
             exec.shutdownNow()
             throw e
         }
     }
+
+    /** The port the server is bound to, or -1 when it is not running. */
+    internal fun boundPort(): Int = httpServer?.address?.port ?: -1
 
     /** Closes every bridge connection, after what is queued for it, and stops the server. */
     fun stop() {
@@ -135,6 +166,9 @@ class BridgeServer(private val host: Host, private val heads: Heads, private val
         httpServer = null
         executor?.shutdownNow()
         executor = null
+        sweeper?.shutdownNow()
+        sweeper = null
+        sessions.values.forEach(::endSession)
     }
 
     /**
@@ -185,11 +219,13 @@ class BridgeServer(private val host: Host, private val heads: Heads, private val
         return host.playerForToken(header.removePrefix("Bearer ").trim())
     }
 
-    /** Serves `GET /events`. */
+    /** Serves `GET /events`, as a stream or, with a `poll` parameter, one poll. */
     private fun handleEvents(exchange: HttpExchange) {
         try {
             if (exchange.requestMethod != "GET") return exchange.sendResponseHeaders(405, -1)
             val player = authenticate(exchange) ?: return exchange.sendResponseHeaders(401, -1)
+            val query = parseQuery(exchange.requestURI.rawQuery)
+            query["poll"]?.let { return handlePoll(exchange, player, it, query["session"]) }
             val snapshot = host.snapshot(player) ?: return exchange.sendResponseHeaders(503, -1)
 
             exchange.responseHeaders.apply {
@@ -222,6 +258,79 @@ class BridgeServer(private val host: Host, private val heads: Heads, private val
             Thread.currentThread().interrupt()
         } finally {
             exchange.close()
+        }
+    }
+
+    /**
+     * Answers one poll of [player]'s session [sessionId], or of a new session when it names none
+     * that is still open. Waits up to [pollParam] seconds when nothing is queued.
+     */
+    private fun handlePoll(exchange: HttpExchange, player: UUID, pollParam: String, sessionId: String?) {
+        val waitSeconds = pollParam.toLongOrNull()?.coerceIn(0, MAX_POLL_SECONDS)
+            ?: return exchange.sendResponseHeaders(400, -1)
+        val client = sessionId?.let(sessions::get)?.takeIf { it.player == player && !it.ended }
+            ?: (newSession(player) ?: return exchange.sendResponseHeaders(503, -1))
+
+        val body = StringBuilder()
+        client.pollLock.lock()
+        try {
+            client.lastPoll = System.nanoTime()
+            var next: String? = client.queue.poll()
+            if (next == null && waitSeconds > 0) next = client.queue.poll(waitSeconds, TimeUnit.SECONDS)
+            while (next != null) {
+                if (next === CLOSE) {
+                    endSession(client)
+                    break
+                }
+                body.append(next)
+                next = client.queue.poll()
+            }
+            client.lastPoll = System.nanoTime()
+        } finally {
+            client.pollLock.unlock()
+        }
+
+        val bytes = body.toString().toByteArray()
+        exchange.responseHeaders.apply {
+            add("Content-Type", "text/event-stream; charset=utf-8")
+            add("Cache-Control", "no-cache")
+            add(SESSION_HEADER, client.session)
+        }
+        exchange.sendResponseHeaders(200, if (bytes.isEmpty()) -1 else bytes.size.toLong())
+        if (bytes.isNotEmpty()) exchange.responseBody.write(bytes)
+    }
+
+    /** Opens a poll session for [player], its queue starting with a snapshot. Null when there is no snapshot. */
+    private fun newSession(player: UUID): Client? {
+        val snapshot = host.snapshot(player) ?: return null
+        val id = ByteArray(SESSION_ID_BYTES).also(random::nextBytes)
+            .let { Base64.getUrlEncoder().withoutPadding().encodeToString(it) }
+        val client = Client(player, id)
+        client.queue.offer(frame("snapshot", snapshot))
+        sessions[id] = client
+        clients += client
+        host.onBridgesChanged(player, connectedCount(player))
+        return client
+    }
+
+    /** Ends a poll session: it no longer receives events and no longer counts as a bridge. */
+    private fun endSession(client: Client) {
+        if (client.ended) return
+        client.ended = true
+        client.session?.let(sessions::remove)
+        if (clients.remove(client)) host.onBridgesChanged(client.player, connectedCount(client.player))
+    }
+
+    /** Ends poll sessions not polled for [SESSION_TIMEOUT_MS], unless a poll is being answered. */
+    private fun expireSessions() {
+        try {
+            val now = System.nanoTime()
+            for (client in sessions.values) {
+                if (client.pollLock.isLocked) continue
+                if (TimeUnit.NANOSECONDS.toMillis(now - client.lastPoll) >= SESSION_TIMEOUT_MS) endSession(client)
+            }
+        } catch (e: RuntimeException) {
+            log.warning("Could not expire BUSY Bar poll sessions: ${e.message}")
         }
     }
 
@@ -295,6 +404,41 @@ class BridgeServer(private val host: Host, private val heads: Heads, private val
     }
 
     companion object {
+        /** Response header naming the poll session; its absence tells a bridge there is no poll mode. */
+        const val SESSION_HEADER = "X-Busybar-Session"
+
+        /** Longest wait a poll may ask for, in seconds. */
+        const val MAX_POLL_SECONDS = 25L
+
+        /** A poll session not polled for this long is ended. */
+        const val SESSION_TIMEOUT_MS = 60_000L
+
+        /** Seconds between checks for expired poll sessions. */
+        private const val SWEEP_SECONDS = 10L
+
+        /** Random bytes per poll session id. */
+        private const val SESSION_ID_BYTES = 18
+
+        /** Splits a raw query string into its first value per name, URL-decoded. */
+        internal fun parseQuery(raw: String?): Map<String, String> {
+            if (raw.isNullOrEmpty()) return emptyMap()
+            val result = mutableMapOf<String, String>()
+            for (pair in raw.split('&')) {
+                if (pair.isEmpty()) continue
+                val eq = pair.indexOf('=')
+                val name = decode(if (eq < 0) pair else pair.substring(0, eq)) ?: continue
+                val value = decode(if (eq < 0) "" else pair.substring(eq + 1)) ?: continue
+                result.putIfAbsent(name, value)
+            }
+            return result
+        }
+
+        private fun decode(text: String): String? = try {
+            java.net.URLDecoder.decode(text, Charsets.UTF_8)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+
         /** Hash bytes used for the icon ETag. */
         private const val ETAG_BYTES = 8
 
