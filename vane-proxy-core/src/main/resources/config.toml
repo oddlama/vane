@@ -86,13 +86,17 @@
 Enabled = false
 
 # Address and port the bridges connect to. They connect from players' homes,
-# so this port has to be reachable from the internet.
+# so this port has to be reachable from the internet, unless a TLS reverse
+# proxy on this machine serves it: then bind it to 127.0.0.1.
 Bind = "0.0.0.0"
 Port = 9123
 
 # Address bridges reach this proxy at, put into the pairing string by
 # /busybar link: a host such as mc.example.com or 203.0.113.7, which gets
 # Port added, or a full URL. Required, since the proxy cannot know it.
+# Behind a TLS reverse proxy (Tls = "off"), give the full URL it serves,
+# such as "https://mc.example.com": a bare host would become
+# http://mc.example.com:9123, which bridges cannot reach through it.
 PublicUrl = ""
 
 # auto: HTTPS with a self-signed certificate generated on first start;

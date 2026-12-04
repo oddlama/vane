@@ -10,6 +10,11 @@ bar over the local network. This works behind NAT and keeps players' home addres
 The bridge is a Python program in [`vane-busybar/bridge`](https://github.com/oddlama/vane/blob/Kotlin/vane-busybar/bridge/README.md), released alongside the
 plugin with the same version. Its README covers player setup.
 
+A bridge can also run on the bar itself, as a BUSY Bar app. The bar's firmware cannot hold the
+event stream open, so such an app uses poll mode (see Protocol). It also cannot pin a key, so it
+only reaches a server whose certificate a public authority signed: `Tls` `keystore`, or `off`
+behind a TLS reverse proxy (see TLS).
+
 ## Protocol
 
 Players create a token with `/busybar link`, which shows it once inside a pairing string (see
@@ -105,6 +110,32 @@ the player to contact an admin instead of issuing a token. The fingerprint ident
 key, not its address, so a player may swap the address for another one leading to the same server,
 such as `localhost` on the server's own machine.
 
+### Behind a TLS reverse proxy
+
+With a domain, a reverse proxy such as [Caddy](https://caddyserver.com) can get and renew a
+Let's Encrypt certificate and serve the stream on port 443. Bind the stream to localhost with
+`Tls` `off`, and give `PublicUrl` the full `https://` URL:
+
+```yaml
+BindAddress: "127.0.0.1"
+Port: 9123
+Tls: "off"
+PublicUrl: "https://mc.example.com"
+```
+
+```
+mc.example.com {
+	reverse_proxy 127.0.0.1:9123 {
+		flush_interval -1
+	}
+}
+```
+
+`flush_interval -1` passes each event on at once instead of buffering the stream. The pairing
+string is then `<token>@mc.example.com`, with no fingerprint. Without the scheme, `PublicUrl:
+"mc.example.com"` with `Tls` `off` becomes `http://mc.example.com:9123`: bridges then try plain
+HTTP on a port the reverse proxy does not serve, and never connect.
+
 The fingerprint reaches the player inside Minecraft's own encrypted connection, so nobody between
 bridge and server can swap in another certificate. On offline-mode servers that connection is not
 encrypted, and the plugin warns about it on startup.
@@ -172,6 +203,35 @@ follows its owner across servers with a single pairing:
    `ProxyLinkServerName` to the server's name in `velocity.toml`, and `ProxyLinkSecret` to the same
    secret.
 3. Players run `/busybar link` on the proxy. Tokens from a backend's own stream no longer work.
+
+Behind a TLS reverse proxy on the same machine, the proxy's part looks like this, with the reverse
+proxy forwarding to `127.0.0.1:9123` as in the TLS section:
+
+```toml
+[BusyBar]
+Enabled = true
+Bind = "127.0.0.1"
+Port = 9123
+Tls = "off"
+PublicUrl = "https://mc.example.com"
+
+    [BusyBar.Link]
+    Bind = "127.0.0.1"
+    Port = 9124
+    Secret = "<openssl rand -base64 32>"
+```
+
+and each backend's:
+
+```yaml
+ProxyLinkAddress: "127.0.0.1:9124"
+ProxyLinkServerName: "survival"   # its key under [servers] in velocity.toml
+ProxyLinkSecret: "<the same secret>"
+```
+
+The proxy refuses a link whose `ProxyLinkServerName` is not a key under `[servers]`; bridges then
+still connect, but get no events from that backend. With `ProxyLinkAddress` set, a backend opens no
+stream of its own, so its `BindAddress`, `Port`, `Tls` and `PublicUrl` are ignored.
 
 The proxy then owns tokens, focus mode, TLS (with the same `Tls` modes, keys in its plugin folder)
 and `/busybar`, which it answers in English. It announces players joining and leaving the network
