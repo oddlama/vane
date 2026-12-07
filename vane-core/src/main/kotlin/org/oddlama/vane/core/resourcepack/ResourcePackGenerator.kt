@@ -42,8 +42,8 @@ class ResourcePackGenerator {
      */
     @Throws(IOException::class)
     private fun writeTranslations(zip: ZipOutputStream) {
-        for ((namespace, map) in translations) {
-            for ((langCode, langMap) in map) {
+        for ([namespace, map] in translations) {
+            for ([langCode, langMap] in map) {
                 zip.putNextEntry(ZipEntry("assets/$namespace/lang/$langCode.json"))
                 zip.write(langMap.toString().toByteArray(Charsets.UTF_8))
                 zip.closeEntry()
@@ -73,7 +73,7 @@ class ResourcePackGenerator {
     fun write(file: File) {
         ZipOutputStream(FileOutputStream(file)).use { zip ->
             writeTranslations(zip)
-            for ((path, content) in files) {
+            for ([path, content] in files) {
                 zip.putNextEntry(ZipEntry(path))
                 zip.write(content)
                 zip.closeEntry()

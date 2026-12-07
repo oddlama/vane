@@ -96,7 +96,7 @@ class BridgeAccess(context: Context<BusyBar?>) : Listener<BusyBar?>(context) {
     override fun onEnable() {
         super.onEnable()
         grants.clear()
-        storageGrants.forEach { (player, names) ->
+        storageGrants.forEach { [player, names] ->
             if (player != null && names != null) grants[player] = names.filterNotNull().toSet()
         }
         task = scheduleTaskTimer({ refreshAll() }, 1L, REFRESH_TICKS)

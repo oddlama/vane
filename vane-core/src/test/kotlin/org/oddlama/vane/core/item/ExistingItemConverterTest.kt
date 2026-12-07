@@ -37,7 +37,7 @@ class ExistingItemConverterTest {
 
     @Test
     fun `maps every legacy model data id to its item`() {
-        for ((modelData, key) in fixtures) {
+        for ([modelData, key] in fixtures) {
             assertEquals(NamespacedKey.fromString(key), ExistingItemConverter.legacyItemKey(modelData), "$modelData")
         }
     }

@@ -46,8 +46,8 @@ class EventApiCompatibilityTest {
     @Test
     fun `java accessors exist with their original signatures`() {
         val missing = mutableListOf<String>()
-        for ((cls, methods) in javaAccessors) {
-            for ((name, returnType) in methods) {
+        for ([cls, methods] in javaAccessors) {
+            for ([name, returnType] in methods) {
                 val method = try {
                     cls.java.getMethod(name)
                 } catch (_: NoSuchMethodException) {
@@ -66,7 +66,7 @@ class EventApiCompatibilityTest {
 
     @Test
     fun `public fields of the kotlin releases remain`() {
-        for ((cls, fields) in kotlinFields) {
+        for ([cls, fields] in kotlinFields) {
             for (name in fields) {
                 val field = cls.java.getField(name)
                 assertTrue(Modifier.isPublic(field.modifiers), "${cls.simpleName}.$name")

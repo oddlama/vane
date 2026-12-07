@@ -72,7 +72,7 @@ object LegacyKeys {
      * are deserialized themselves. A key is left alone if its new name is already present.
      */
     fun upgradeJsonObject(json: JSONObject) {
-        for ((old, new) in JSON_RENAMES) {
+        for ([old, new] in JSON_RENAMES) {
             if (json.has(old) && !json.has(new)) {
                 json.put(new, json.remove(old))
             }

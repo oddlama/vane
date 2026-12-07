@@ -63,7 +63,7 @@ object PlayerUtil {
     fun hasItems(player: Player, items: Map<ItemStack?, Int>): Boolean {
         if (player.gameMode == GameMode.CREATIVE) return true
         val inventory = player.inventory
-        return items.all { (item, amount) ->
+        return items.all { [item, amount] ->
             inventory.containsAtLeast(item!!.clone().also { it.amount = 1 }, amount)
         }
     }
@@ -79,13 +79,13 @@ object PlayerUtil {
         if (player.gameMode == GameMode.CREATIVE) return true
         if (!hasItems(player, items)) return false
 
-        val stacks = items.entries.flatMap { (item, amount) -> createLawfulStacks(item!!, amount).toList() }
+        val stacks = items.entries.flatMap { [item, amount] -> createLawfulStacks(item!!, amount).toList() }
         val leftovers = player.inventory.removeItem(*stacks.toTypedArray())
         if (leftovers.isNotEmpty()) {
             Bukkit.getLogger().warning(
                 "[vane] Unexpected leftovers while removing the following items from a player's inventory: $stacks"
             )
-            leftovers.forEach { (_, leftover) ->
+            leftovers.forEach { [_, leftover] ->
                 Bukkit.getLogger().warning("[vane] Leftover: ${leftover.type}, amount: ${leftover.amount}")
             }
             return false

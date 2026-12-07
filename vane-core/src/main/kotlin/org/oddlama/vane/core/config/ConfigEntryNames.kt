@@ -14,7 +14,7 @@ import org.oddlama.vane.core.YamlLoadException
  * @param yamlNames internal name to YAML heading, for each renamed default entry.
  */
 class ConfigEntryNames(private val yamlNames: Map<String, String>) {
-    private val internalNames: Map<String, String> = yamlNames.entries.associate { (name, yaml) -> yaml to name }
+    private val internalNames: Map<String, String> = yamlNames.entries.associate { [name, yaml] -> yaml to name }
 
     /** Returns the YAML key that the entry [name] is written under. */
     fun toYaml(name: String): String = yamlNames[name] ?: name

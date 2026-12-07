@@ -82,7 +82,7 @@ class BusyBarProxy(private val plugin: VaneProxyPlugin) : BackendLinkHandler, Br
         this.config = config
         this.storage = storage
         tokenIndex.clear()
-        storage.tokenHashes().forEach { (player, hash) -> tokenIndex[hash] = player }
+        storage.tokenHashes().forEach { [player, hash] -> tokenIndex[hash] = player }
         tls = BridgeTls(folder, log)
 
         if (BridgeTls.parseMode(config.tls) == null) {
@@ -98,7 +98,7 @@ class BusyBarProxy(private val plugin: VaneProxyPlugin) : BackendLinkHandler, Br
         val server = BridgeServer(this, heads, log)
         server.setIcon(plugin.proxy.favicon?.let(::decodeDataUrl))
         // Bridges show the icon of the server their owner is on, as the server list does.
-        plugin.config.managedServers.forEach { (name, managed) ->
+        plugin.config.managedServers.forEach { [name, managed] ->
             val icon = managed?.favicon(ManagedServer.ConfigItemSource.ONLINE) ?: return@forEach
             server.setIcon(name ?: return@forEach, decodeDataUrl(icon))
         }
@@ -326,7 +326,7 @@ class BusyBarProxy(private val plugin: VaneProxyPlugin) : BackendLinkHandler, Br
             .put("busy", isBusy(player))
             .put("icon", bridges?.iconTag(player) ?: JSONObject.NULL)
             .put("permissions", JSONArray(grantedNames(player)))
-        HIDDEN_FIELDS.forEach { (permission, fields) -> if (!has(player, permission)) fields.forEach(json::remove) }
+        HIDDEN_FIELDS.forEach { [permission, fields] -> if (!has(player, permission)) fields.forEach(json::remove) }
         return json
     }
 

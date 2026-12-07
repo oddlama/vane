@@ -35,7 +35,7 @@ class PermissionsHook private constructor(private val permissions: Permissions) 
         while (pending.isNotEmpty()) {
             val name = pending.removeFirst()
             if (!result.add(name)) continue
-            pluginManager.getPermission(name)?.children?.forEach { (child, value) -> if (value) pending += child }
+            pluginManager.getPermission(name)?.children?.forEach { [child, value] -> if (value) pending += child }
         }
         return result
     }

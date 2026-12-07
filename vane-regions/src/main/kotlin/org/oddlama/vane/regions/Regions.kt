@@ -808,7 +808,7 @@ class Regions : Module<Regions?>() {
         }
         val pdcRegions = decoded.keys
         val legacy = storageRegions.filterValues { requireNotNull(it.extent()).world() == world.uid }
-        legacy.forEach { (id, region) ->
+        legacy.forEach { [id, region] ->
             require(id == region.id()) { "Legacy region ID does not match storage key $id" }
         }
         for (region in decoded.values + legacy.values) {
@@ -831,7 +831,7 @@ class Regions : Module<Regions?>() {
 
         val removeFromLegacyStorage = legacy.keys.filter { it in pdcRegions }
         var converted = false
-        for ((id, region) in legacy) {
+        for ([id, region] in legacy) {
             if (id in pdcRegions) continue
             indexRegion(region)
             region.invalidated = true

@@ -76,7 +76,7 @@ class ConfigDictField(
             builder.append(" {}\n")
         } else {
             builder.append("\n")
-            dict.entries.sortedBy { it.key }.forEach { (k, v) ->
+            dict.entries.sortedBy { it.key }.forEach { [k, v] ->
                 when (v) {
                     is String -> builder.append("$indent  $k: \"${escapeYaml(v)}\"\n")
                     is Int, is Long, is Float, is Double, is Boolean -> builder.append("$indent  $k: $v\n")

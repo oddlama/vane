@@ -280,7 +280,7 @@ class Portals : Module<Portals?>() {
     override fun onConfigChange() {
         styles.clear()
 
-        configStyles!!.forEach { (styleKey: String?, v1: MutableMap<String?, MutableMap<String?, Material?>?>?) ->
+        configStyles!!.forEach { [styleKey: String?, v1: MutableMap<String?, MutableMap<String?, Material?>?>?] ->
             // Char-delimiter split; the regex overload compiled a fresh Pattern per style.
             val split = styleKey!!.split(':').dropLastWhile { it.isEmpty() }
             if (split.size != 2) {
@@ -288,14 +288,14 @@ class Portals : Module<Portals?>() {
             }
 
             val style = Style(StorageUtil.namespacedKey(split[0], split[1]))
-            v1!!.forEach { (isActive: String?, v2: MutableMap<String?, Material?>?) ->
+            v1!!.forEach { [isActive: String?, v2: MutableMap<String?, Material?>?] ->
                 // Configs from before v1.22.0 spell these `active` and `boundary_1`.
                 val active: Boolean = when {
                     LegacyKeys.matches(isActive!!, "Active") -> true
                     LegacyKeys.matches(isActive, "Inactive") -> false
                     else -> throw RuntimeException("Invalid active state, must be either 'Active' or 'Inactive'")
                 }
-                v2!!.forEach { (portalBlockType: String?, material: Material?) ->
+                v2!!.forEach { [portalBlockType: String?, material: Material?] ->
                     val type = PortalBlock.Type.fromSerialized(portalBlockType!!)
                     style.setMaterial(active, type, material!!)
                 }
@@ -923,7 +923,7 @@ class Portals : Module<Portals?>() {
         val chunkKey = chunk.chunkKey
         val blockToPortalBlock = portalBlocksInChunk[chunkKey] ?: return
 
-        blockToPortalBlock.forEach { (k: Long?, v: PortalBlockLookup?) ->
+        blockToPortalBlock.forEach { [k: Long?, v: PortalBlockLookup?] ->
             if (v!!.type() == PortalBlock.Type.CONSOLE) {
                 consumer.apply(unpackBlockKey(chunk, k!!), v)
             }
@@ -1081,7 +1081,7 @@ class Portals : Module<Portals?>() {
         }
         val pdcPortals = decoded.keys
         val legacy = storagePortals.filterValues { it.spawnWorld() == world.uid }
-        legacy.forEach { (id, portal) ->
+        legacy.forEach { [id, portal] ->
             require(id == portal.id()) { "Legacy portal ID does not match storage key $id" }
         }
         for (portal in decoded.values + legacy.values) {
@@ -1105,7 +1105,7 @@ class Portals : Module<Portals?>() {
         // Only records actually read from this world's PDC supersede their legacy copies.
         val removeFromLegacyStorage = legacy.keys.filter { it in pdcPortals }
         var converted = false
-        for ((id, portal) in legacy) {
+        for ([id, portal] in legacy) {
             if (id in pdcPortals) continue
             indexPortal(portal)
             portal.invalidated = true

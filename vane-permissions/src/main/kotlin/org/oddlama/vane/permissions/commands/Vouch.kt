@@ -66,7 +66,7 @@ class Vouch(context: Context<Permissions?>) : org.oddlama.vane.core.command.Comm
      */
     private fun ensureMutableStorage() {
         storageVouchedBy = storageVouchedBy
-            .mapValues { (_, vouchedBy) -> vouchedBy.toMutableSet() }
+            .mapValues { [_, vouchedBy] -> vouchedBy.toMutableSet() }
             .toMutableMap()
     }
 

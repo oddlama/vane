@@ -47,7 +47,7 @@ object LocaleOverrides {
         Files.createDirectories(dir)
 
         var updated = 0
-        for ((locale, strings) in locales.entrySet()) {
+        for ([locale, strings] in locales.entrySet()) {
             val file = dir.resolve("$locale.json")
             try {
                 if (merge(file, strings.asJsonObject)) updated++

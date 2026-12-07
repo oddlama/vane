@@ -235,7 +235,7 @@ object PersistentSerializer {
         return when (type.rawType) {
             // Null members are written as JSONObject.NULL, which fromJson reads back as null.
             MutableMap::class.java -> JSONObject().also { json ->
-                for ((k, v) in value as Map<*, *>) {
+                for ([k, v] in value as Map<*, *>) {
                     json.put(toJson(typeArgs[0] as Class<*>?, k) as String?, toJson(typeArgs[1], v))
                 }
             }

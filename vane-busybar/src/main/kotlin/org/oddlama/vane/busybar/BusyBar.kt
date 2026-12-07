@@ -176,7 +176,7 @@ class BusyBar : Module<BusyBar?>() {
     /** Rebuilds the token index and attaches the optional integrations that are installed. */
     override fun onModuleEnable() {
         tokenIndex.clear()
-        storageTokenHashes.forEach { (player, hash) -> if (player != null && hash != null) tokenIndex[hash] = player }
+        storageTokenHashes.forEach { [player, hash] -> if (player != null && hash != null) tokenIndex[hash] = player }
         // Behind a proxy, the proxy serves bridges and checks its own TLS and address.
         if (!proxied()) {
             tls.checkConfiguration()

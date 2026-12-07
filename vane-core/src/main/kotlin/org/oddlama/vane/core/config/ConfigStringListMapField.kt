@@ -30,7 +30,7 @@ class ConfigStringListMapField(
         prefix: String?,
         def: MutableMap<String?, MutableList<String?>?>
     ) {
-        def.forEach { (k, list) ->
+        def.forEach { [k, list] ->
             builder.append("$indent$prefix  ${escapeYaml(toPascalCase(k))}:\n")
             list!!.forEach { s -> builder.append("$indent$prefix    - ${escapeYaml(s)}\n") }
         }

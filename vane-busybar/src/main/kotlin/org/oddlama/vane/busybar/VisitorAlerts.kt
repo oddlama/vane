@@ -73,7 +73,7 @@ class VisitorAlerts(
     /** Reports and closes the windows that ended by [now], opening a new one after each report. */
     fun flush(now: Long) {
         val ended = windows.filterValues { now >= it.endsAt }
-        for ((region, window) in ended) {
+        for ([region, window] in ended) {
             windows.remove(region)
             if (window.count == 0) continue
             emit(Alert(window.owner, region, window.regionName, window.names.toList(), window.head, window.count))

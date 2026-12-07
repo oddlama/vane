@@ -99,7 +99,7 @@ class ShapedRecipeDefinition(name: String?) : RecipeDefinition(name) {
         val bk = baseKey ?: throw IllegalArgumentException("baseKey cannot be null")
         val recipe = ShapedRecipe(key(bk), ItemUtil.itemstackFromString(this.result!!).first!!)
         recipe.shape(*this.shape.toTypedArray())
-        this.ingredients.forEach { (name, definition) ->
+        this.ingredients.forEach { [name, definition] ->
             recipe.setIngredient(name!![0], recipeChoice(definition!!))
         }
         return recipe

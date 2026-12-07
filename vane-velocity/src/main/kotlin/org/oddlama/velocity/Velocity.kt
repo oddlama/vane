@@ -190,7 +190,7 @@ class Velocity @Inject constructor(
 
         val connectionManager = cmField.get(server) as ConnectionManager
 
-        for ((id, multiplexerConfig) in config.multiplexerById) {
+        for ([id, multiplexerConfig] in config.multiplexerById) {
             val port = multiplexerConfig?.port ?: continue
 
             getLogger().log(Level.INFO, "$action multiplexer ID $id, bound to port $port")

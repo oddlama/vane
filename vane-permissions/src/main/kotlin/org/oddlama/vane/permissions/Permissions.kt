@@ -129,7 +129,7 @@ class Permissions : Module<Permissions?>() {
             senderAttachments[sender] = attachment
 
             val attachedPerms = permissionsModule.consoleAttachment?.permissions.orEmpty()
-            attachedPerms.forEach { (permission, value) -> attachment.setPermission(permission, value) }
+            attachedPerms.forEach { [permission, value] -> attachment.setPermission(permission, value) }
         }
     }
 
@@ -155,7 +155,7 @@ class Permissions : Module<Permissions?>() {
     private fun flattenGroups() {
         val inheritancePrefix = "vane.permissions.groups."
         permissionGroups.clear()
-        configGroups?.forEach { (groupName, permissions) ->
+        configGroups?.forEach { [groupName, permissions] ->
             permissionGroups[groupName] = permissions
                 .filterNot { it.startsWith(inheritancePrefix) }
                 .toMutableSet()
@@ -164,7 +164,7 @@ class Permissions : Module<Permissions?>() {
         var modified = true
         while (modified) {
             modified = false
-            configGroups?.forEach { (groupName, permissions) ->
+            configGroups?.forEach { [groupName, permissions] ->
                 val resolvedPermissions = permissionGroups[groupName] ?: return@forEach
                 for (permission in permissions) {
                     if (permission.startsWith(inheritancePrefix)) {
