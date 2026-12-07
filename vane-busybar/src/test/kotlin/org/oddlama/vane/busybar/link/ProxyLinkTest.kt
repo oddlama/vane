@@ -93,7 +93,7 @@ class ProxyLinkTest {
 
     @Test
     fun `forwards events with their audience and the backend name`() {
-        val (_, backend) = linked()
+        val [_, backend] = linked()
         backend.send(
             JSONObject().put("t", "event").put("type", "bedtime.enter").put("to", JSONObject().put("scope", "server"))
                 .put("perm", "receive.bedtime").put("data", JSONObject().put("player", "Alex"))
@@ -104,22 +104,23 @@ class ProxyLinkTest {
                 .put("data", JSONObject())
         )
 
-        val bedtime = proxySeen.next() as BackendLinkHandler.Event
-        assertEquals("bedtime.enter", bedtime.type)
-        assertEquals(BackendLinkHandler.Scope.SERVER, bedtime.scope)
-        assertEquals("receive.bedtime", bedtime.permission)
-        assertEquals("Alex", bedtime.data.getString("player"))
-        assertEquals("survival", bedtime.data.getString("server"))
+        (val type, val data, val scope, val permission) = proxySeen.next() as BackendLinkHandler.Event
+        assertEquals("bedtime.enter", type)
+        assertEquals(BackendLinkHandler.Scope.SERVER, scope)
+        assertEquals("receive.bedtime", permission)
+        assertEquals("Alex", data.getString("player"))
+        assertEquals("survival", data.getString("server"))
 
-        val region = proxySeen.next() as BackendLinkHandler.Event
-        assertEquals(BackendLinkHandler.Scope.PLAYER, region.scope)
-        assertEquals(player, region.player)
-        assertNull(region.permission)
+        (val regionScope = scope, val regionPlayer = player, val regionPermission = permission) =
+            proxySeen.next() as BackendLinkHandler.Event
+        assertEquals(BackendLinkHandler.Scope.PLAYER, regionScope)
+        assertEquals(player, regionPlayer)
+        assertNull(regionPermission)
     }
 
     @Test
     fun `reports grants singly and in bulk`() {
-        val (_, backend) = linked()
+        val [_, backend] = linked()
         val other = UUID.randomUUID()
         backend.send(
             JSONObject().put("t", "grants").put("player", player.toString()).put("granted", JSONArray(listOf("receive.players")))
@@ -137,7 +138,7 @@ class ProxyLinkTest {
 
     @Test
     fun `answers snapshot and action requests and passes presence on`() {
-        val (proxy, _) = linked()
+        val [proxy, _] = linked()
         val link = assertNotNull(proxy.link("survival"))
 
         val snapshot = link.requestSnapshot(player).get(5, TimeUnit.SECONDS)
@@ -156,7 +157,7 @@ class ProxyLinkTest {
 
     @Test
     fun `says goodbye when the backend stops`() {
-        val (_, backend) = linked()
+        val [_, backend] = linked()
         backend.stop("shutdown")
         assertEquals("disconnect bye: shutdown", proxySeen.next())
     }

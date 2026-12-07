@@ -109,12 +109,11 @@ class EntityMoveProcessor(context: Context<Portals?>?) : ModuleComponent<Portals
         val iter: MutableIterator<MutableMap.MutableEntry<UUID?, Pair<Entity, Location?>>?> =
             moveEventProcessingQueue.entries.iterator()
         while (iter.hasNext()) {
-            val eAndOldLoc = iter.next()!!.value
+            val [entity, oldLocation] = iter.next()!!.value
             iter.remove()
 
             // Dispatch event.
-            val entity = eAndOldLoc.first
-            val event = EntityMoveEvent(entity, eAndOldLoc.second, entity.location)
+            val event = EntityMoveEvent(entity, oldLocation, entity.location)
             pm.callEvent(event)
 
             // Abort if we exceed the threshold time

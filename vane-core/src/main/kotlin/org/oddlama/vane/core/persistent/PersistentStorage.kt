@@ -185,7 +185,7 @@ internal class PersistentStorage(
             log.log(Level.SEVERE, "Not migrating '${file.name}': could not back it up", e)
             return false
         }
-        renames.forEach { (old, new) -> json.put(new, json.remove(old)) }
+        renames.forEach { [old, new] -> json.put(new, json.remove(old)) }
         return true
     }
 

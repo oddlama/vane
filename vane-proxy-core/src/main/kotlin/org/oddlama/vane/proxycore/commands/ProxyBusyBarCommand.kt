@@ -153,7 +153,7 @@ class ProxyBusyBarCommand(plugin: VaneProxyPlugin) : ProxyCommand(null, plugin) 
         private const val NO_PUBLIC_URL =
             "§7This proxy has no address set for BUSY Bar bridges yet. Ask an admin to set §bBusyBar.PublicUrl§7 in the vane-velocity config."
 
-        private val HELP = """
+        private const val HELP = """
             §7> §3/busybar §7[§astatus§7] §f- Shows whether your bridge is connected
             §7> §3/busybar §alink §f- Creates a token for your BUSY Bar bridge, replacing the old one
             §7> §3/busybar §aunlink §f- Revokes your token and turns focus mode off

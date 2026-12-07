@@ -27,7 +27,7 @@ class ConfigExtendedMaterialField(
     /** Returns the default value for this config field. */
     override fun def(): ExtendedMaterial? {
         overriddenDef()?.let { return it }
-        val (ns, key) = requireNamespacedKeyParts(yamlPath(), annotation.def, "extended material")
+        val [ns, key] = requireNamespacedKeyParts(yamlPath(), annotation.def, "extended material")
         return from(namespacedKey(ns, key))
     }
 
@@ -53,7 +53,7 @@ class ConfigExtendedMaterialField(
         if (!yaml.isString(yamlPath()))
             throw YamlLoadException("Invalid type for yaml path '${yamlPath()}', expected string")
         val str = yaml.getString(yamlPath())
-        val (ns, key) = requireNamespacedKeyParts(yamlPath(), str, "extended material")
+        val [ns, key] = requireNamespacedKeyParts(yamlPath(), str, "extended material")
         from(namespacedKey(ns, key))
             ?: throw YamlLoadException("Invalid extended material entry in list '${yamlPath()}': '$str' does not exist")
     }
@@ -61,7 +61,7 @@ class ConfigExtendedMaterialField(
     /** Loads this field value from YAML. */
     fun loadFromYaml(yaml: YamlConfiguration): ExtendedMaterial? {
         val str = yaml.getString(yamlPath())
-        val (ns, key) = requireNamespacedKeyParts(yamlPath(), str, "extended material")
+        val [ns, key] = requireNamespacedKeyParts(yamlPath(), str, "extended material")
         return from(namespacedKey(ns, key))
     }
 

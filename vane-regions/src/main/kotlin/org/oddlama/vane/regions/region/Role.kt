@@ -36,7 +36,7 @@ class Role {
     /**
      * Explicit permission values configured for this role.
      */
-    private var settings: MutableMap<RoleSetting?, Boolean?>? = EnumMap<RoleSetting, Boolean?>(RoleSetting::class.java)
+    private var settings: MutableMap<RoleSetting?, Boolean?>? = EnumMap(RoleSetting::class.java)
 
     /**
      * Non-null accessor for the settings map.

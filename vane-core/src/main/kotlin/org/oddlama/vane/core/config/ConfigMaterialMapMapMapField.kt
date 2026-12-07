@@ -93,7 +93,7 @@ class ConfigMaterialMapMapMapField(
                     if (!yaml.isString(key3Path))
                         throw YamlLoadException("Invalid type for yaml path '$key3Path', expected string")
                     val str = yaml.getString(key3Path)!!
-                    val (ns, key) = requireNamespacedKeyParts(key3Path, str, "material")
+                    val [ns, key] = requireNamespacedKeyParts(key3Path, str, "material")
                     materialFrom(namespacedKey(ns, key))
                         ?: throw YamlLoadException("Invalid material entry in list '$key3Path': '$str' does not exist")
                 }
@@ -109,7 +109,7 @@ class ConfigMaterialMapMapMapField(
                 val key2Path = "$key1Path.$key2"
                 yaml.getConfigurationSection(key2Path)!!.getKeys(false).associateWithTo(mutableMapOf()) { key3 ->
                     val key3Path = "$key2Path.$key3"
-                    val (ns, key) = requireNamespacedKeyParts(key3Path, yaml.getString(key3Path)!!, "material")
+                    val [ns, key] = requireNamespacedKeyParts(key3Path, yaml.getString(key3Path)!!, "material")
                     materialFrom(namespacedKey(ns, key))
                 }
             }

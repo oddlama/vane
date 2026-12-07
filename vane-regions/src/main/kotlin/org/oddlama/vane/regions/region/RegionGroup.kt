@@ -44,7 +44,7 @@ class RegionGroup {
      * Environment settings configured for this region group.
      */
     private var settings: MutableMap<EnvironmentSetting?, Boolean?>? =
-        EnumMap<EnvironmentSetting, Boolean?>(EnvironmentSetting::class.java)
+        EnumMap(EnvironmentSetting::class.java)
 
     /**
      * Non-null accessor for role storage.
@@ -232,7 +232,7 @@ class RegionGroup {
         fun deserialize(o: Any): RegionGroup {
             val json = o as JSONObject
             val regionGroup = RegionGroup()
-            val (id, name, owner) = readOwnable(json)
+            val [id, name, owner] = readOwnable(json)
             regionGroup.id = id
             regionGroup.name = name
             regionGroup.owner = owner

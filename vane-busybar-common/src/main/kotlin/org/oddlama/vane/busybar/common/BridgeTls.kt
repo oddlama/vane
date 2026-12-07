@@ -58,7 +58,7 @@ class BridgeTls(private val dataFolder: File, private val log: BridgeLog) {
             Mode.OFF -> null
             Mode.KEYSTORE -> loadKeystore(keystore, password)
             Mode.AUTO -> {
-                val (key, certificate) = autoIdentity()
+                val [key, certificate] = autoIdentity()
                 pin = pinOf(certificate)
                 val password = CharArray(0)
                 val keyStore = KeyStore.getInstance("PKCS12").apply {
@@ -98,7 +98,7 @@ class BridgeTls(private val dataFolder: File, private val log: BridgeLog) {
             return key to certificate
         }
 
-        val (keys, certificate) = SelfSignedCertificate.generate(COMMON_NAME)
+        val [keys, certificate] = SelfSignedCertificate.generate(COMMON_NAME)
         dataFolder.mkdirs()
         writePem(keyFile, "PRIVATE KEY", keys.private.encoded, private = true)
         writePem(certificateFile, "CERTIFICATE", certificate.encoded, private = false)

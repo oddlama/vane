@@ -55,10 +55,10 @@ object DynmapIntegration {
         onApis: (dynmapApi: DynmapCommonAPI?, markerApi: MarkerAPI?) -> Unit,
         onStart: () -> Unit
     ): Boolean {
-        val handles = tryRegister(logger) ?: return false
-        onApis(handles.first, handles.second)
+        val [dynmapApi, markerApi] = tryRegister(logger) ?: return false
+        onApis(dynmapApi, markerApi)
 
-        if (handles.second == null) return false
+        if (markerApi == null) return false
 
         logger.info("Enabling dynmap integration")
         onStart()

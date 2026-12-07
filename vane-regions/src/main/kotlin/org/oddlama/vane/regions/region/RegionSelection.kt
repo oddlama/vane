@@ -41,7 +41,7 @@ class RegionSelection(private val regions: Regions) {
      * Returns whether current selection intersects any existing region.
      */
     fun intersectsExisting(): Boolean {
-        val (primaryBlock, _) = selectedBlocksOrNull() ?: return false
+        val [primaryBlock, _] = selectedBlocksOrNull() ?: return false
         val extent = extent()
         for (r in regions.allRegions()) {
             val region = r ?: continue
@@ -63,7 +63,7 @@ class RegionSelection(private val regions: Regions) {
      * Computes current selection price using configured pricing rules.
      */
     fun price(): Double {
-        val (primaryBlock, secondaryBlock) = requireNotNull(selectedBlocksOrNull())
+        val [primaryBlock, secondaryBlock] = requireNotNull(selectedBlocksOrNull())
         val dx = 1 + abs(primaryBlock.x - secondaryBlock.x)
         val dy = 1 + abs(primaryBlock.y - secondaryBlock.y)
         val dz = 1 + abs(primaryBlock.z - secondaryBlock.z)
@@ -110,7 +110,7 @@ class RegionSelection(private val regions: Regions) {
      * Returns whether the selection is complete, valid, non-overlapping, and affordable.
      */
     fun isValid(player: Player): Boolean {
-        val (primaryBlock, secondaryBlock) = selectedBlocksOrNull() ?: return false
+        val [primaryBlock, secondaryBlock] = selectedBlocksOrNull() ?: return false
 
         // World match
         if (primaryBlock.world != secondaryBlock.world) {
@@ -140,7 +140,7 @@ class RegionSelection(private val regions: Regions) {
      * Builds a normalized extent from current selected corners.
      */
     fun extent(): RegionExtent {
-        val (primaryBlock, secondaryBlock) = requireNotNull(selectedBlocksOrNull())
+        val [primaryBlock, secondaryBlock] = requireNotNull(selectedBlocksOrNull())
         return RegionExtent(primaryBlock, secondaryBlock)
     }
 }

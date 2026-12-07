@@ -191,7 +191,7 @@ class ProxiedBridgeTest {
     fun `the snapshot merges the backend's world with the network's players`() {
         join(alex, "survival")
         val events = bridge(token(alex))
-        val (type, snapshot) = assertNotNull(events.next())
+        val [type, snapshot] = assertNotNull(events.next())
         assertEquals("snapshot", type)
         assertEquals("survival", snapshot.getString("server"))
         assertEquals(6000, snapshot.getInt("ticks"))
@@ -212,7 +212,7 @@ class ProxiedBridgeTest {
         backendEvent("server.tps", JSONObject().put("scope", "server"), "receive.server")
         backendEvent("portal.activate", JSONObject().put("scope", "player").put("player", blake.toString()), "receive.portals")
 
-        val (type, bedtime) = assertNotNull(alexEvents.next())
+        val [type, bedtime] = assertNotNull(alexEvents.next())
         assertEquals("bedtime.enter", type)
         assertEquals("survival", bedtime.getString("server"))
         assertEquals("portal.activate", blakeEvents.next()?.first, "Blake is on creative, so no bedtime")
@@ -233,7 +233,7 @@ class ProxiedBridgeTest {
         join(alex, "survival")
         val events = bridge(token(alex)).also { it.next() }
         join(blake, "creative")
-        val (type, data) = assertNotNull(events.next())
+        val [type, data] = assertNotNull(events.next())
         assertEquals("player.join", type)
         assertEquals("Blake", data.getString("player"))
         assertEquals(2, data.getInt("online"))
@@ -277,7 +277,7 @@ class ProxiedBridgeTest {
         join(alex, "survival")
         val events = bridge(token(alex)).also { it.next() }
         backend.stop("shutdown")
-        val (type, data) = assertNotNull(events.next())
+        val [type, data] = assertNotNull(events.next())
         assertEquals("server.stop", type)
         assertEquals("survival", data.getString("server"))
     }

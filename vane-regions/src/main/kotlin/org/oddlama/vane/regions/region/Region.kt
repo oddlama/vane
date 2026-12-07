@@ -129,7 +129,7 @@ class Region {
         fun deserialize(o: Any): Region {
             val json = o as JSONObject
             val region = Region()
-            val (id, name, owner) = readOwnable(json)
+            val [id, name, owner] = readOwnable(json)
             region.id = id
             region.name = name
             region.owner = owner

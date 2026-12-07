@@ -97,7 +97,7 @@ class ManagedServer(
      * @return formatted MOTD or an empty string.
      */
     fun motd(source: ConfigItemSource): String {
-        val (sourcedMotd, quoteSource) = when (source) {
+        val [sourcedMotd, quoteSource] = when (source) {
             ConfigItemSource.ONLINE -> onlineConfig.motd to ConfigItemSource.ONLINE
             ConfigItemSource.OFFLINE -> offlineConfig.motd to ConfigItemSource.OFFLINE
         }

@@ -74,7 +74,7 @@ class ConfigMaterialSetField(
         for (obj in yaml.getList(yamlPath())!!) {
             if (obj !is String)
                 throw YamlLoadException("Invalid type for yaml path '${yamlPath()}', expected string")
-            val (ns, key) = requireNamespacedKeyParts(yamlPath(), obj, "material")
+            val [ns, key] = requireNamespacedKeyParts(yamlPath(), obj, "material")
             materialFrom(namespacedKey(ns, key))
                 ?: throw YamlLoadException("Invalid material entry in list '${yamlPath()}': '$obj' does not exist")
         }
@@ -83,7 +83,7 @@ class ConfigMaterialSetField(
     /** Loads this field value from YAML. */
     fun loadFromYaml(yaml: YamlConfiguration): MutableSet<Material> =
         yaml.getList(yamlPath())!!.mapTo(mutableSetOf()) { obj ->
-            val (ns, key) = requireNamespacedKeyParts(yamlPath(), obj as String, "material")
+            val [ns, key] = requireNamespacedKeyParts(yamlPath(), obj as String, "material")
             materialFrom(namespacedKey(ns, key))!!
         }
 

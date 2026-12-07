@@ -295,7 +295,7 @@ class MainMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context.n
                 } else null
 
                 if (selection.isValid(finalPlayer)) {
-                    val (dx, dy, dz) = dims!!
+                    val [dx, dy, dz] = dims!!
                     super.item(
                         itemCreateRegionValidSelection.item(
                             "§a$dx",
@@ -327,7 +327,7 @@ class MainMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context.n
                     val sdz: String?
                     val price: String?
                     if (isPrimarySet && isSecondarySet && sameWorld) {
-                        val (dx, dy, dz) = dims!!
+                        val [dx, dy, dz] = dims!!
                         sdx = dx.toString()
                         sdy = dy.toString()
                         sdz = dz.toString()
@@ -457,7 +457,7 @@ class MainMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context.n
         return MenuItem(8, itemListRegionGroups.item()) { player: Player?, menu: Menu?, _: MenuItem? ->
             val p = player!!
             menu!!.close(p)
-            val (allRegionGroups, filter) = module!!.administrableRegionGroups(p)
+            val [allRegionGroups, filter] = module!!.administrableRegionGroups(p)
             MenuFactory.genericSelector<RegionGroup?, Filter.StringFilter<RegionGroup?>?>(
                 getContext()!!,
                 p,

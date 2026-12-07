@@ -70,7 +70,7 @@ class File(context: Context<Trifles?>) : CustomItem<Trifles?>(context) {
     }
 
     /** Toggles stair half between top and bottom. */
-    private fun changeStairHalf(stairs: Stairs): Sound? {
+    private fun changeStairHalf(stairs: Stairs): Sound {
         // Change half
         stairs.half = if (stairs.half == Bisected.Half.BOTTOM) Bisected.Half.TOP else Bisected.Half.BOTTOM
         return Sound.UI_STONECUTTER_TAKE_RESULT

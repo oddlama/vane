@@ -109,9 +109,7 @@ class TakeOff(context: Context<Enchantments?>) : CustomEnchantment<Enchantments?
         }
 
         // Check enchantment level
-        val enchantedChest = player.chestplateEnchantment(bukkit()) ?: return
-        val chest = enchantedChest.item
-        val level = enchantedChest.level
+        (val chest = item, val level) = player.chestplateEnchantment(bukkit()) ?: return
 
         // Apply boost
         PlayerUtil.applyElytraBoost(player, getBoostStrength(level))

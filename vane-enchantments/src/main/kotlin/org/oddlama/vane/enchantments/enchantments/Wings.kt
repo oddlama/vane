@@ -123,9 +123,7 @@ class Wings(context: Context<Enchantments?>) : CustomEnchantment<Enchantments?>(
         }
 
         // Check enchantment level
-        val enchantedChest = player.chestplateEnchantment(bukkit()) ?: return
-        val chest = enchantedChest.item
-        val level = enchantedChest.level
+        (val chest = item, val level) = player.chestplateEnchantment(bukkit()) ?: return
 
         // Check cooldown
         if (player.getCooldown(Material.ELYTRA) > 0) {

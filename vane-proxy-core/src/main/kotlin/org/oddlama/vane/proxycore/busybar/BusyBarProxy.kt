@@ -134,12 +134,12 @@ class BusyBarProxy(private val plugin: VaneProxyPlugin) : BackendLinkHandler, Br
 
     /** Binds the bridge server with freshly loaded TLS settings. Returns whether it is listening. */
     private fun startBridges(): Boolean {
-        val config = config ?: return false
+        (val bind, val port, val tlsMode = tls, val tlsKeystore, val tlsKeystorePassword) = config ?: return false
         val server = bridges ?: return false
         val tls = tls ?: return false
-        val address = InetSocketAddress(config.bind, config.port)
+        val address = InetSocketAddress(bind, port)
         return try {
-            val ssl = tls.load(BridgeTls.parseMode(config.tls) ?: BridgeTls.Mode.AUTO, config.tlsKeystore, config.tlsKeystorePassword)
+            val ssl = tls.load(BridgeTls.parseMode(tlsMode) ?: BridgeTls.Mode.AUTO, tlsKeystore, tlsKeystorePassword)
             server.start(address, ssl)
             log.info("BUSY Bar stream listening on $address (${if (ssl == null) "HTTP" else "HTTPS"}, Tls ${tls.mode.name.lowercase()})")
             true
@@ -228,9 +228,9 @@ class BusyBarProxy(private val plugin: VaneProxyPlugin) : BackendLinkHandler, Br
 
     /** Address bridges connect to, or null when `PublicUrl` is unusable. */
     fun publicUrl(): String? {
-        val config = config ?: return null
+        (val publicUrl, val port) = config ?: return null
         val direct = tls?.mode != BridgeTls.Mode.OFF
-        return Pairing.resolvePublicUrl(config.publicUrl, "", config.port, if (direct) "https" else "http", direct)
+        return Pairing.resolvePublicUrl(publicUrl, "", port, if (direct) "https" else "http", direct)
     }
 
     /**

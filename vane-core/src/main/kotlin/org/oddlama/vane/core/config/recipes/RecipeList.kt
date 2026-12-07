@@ -21,7 +21,7 @@ class RecipeList(private var recipes: MutableList<RecipeDefinition?> = mutableLi
     override fun fromDict(dict: MutableMap<String, Any>) {
         val names = NAMES.fromYaml(dict.keys, "recipes")
         recipes.clear()
-        dict.values.zip(names).forEach { (value, name) -> recipes.add(RecipeDefinition.fromDict(name, value)) }
+        dict.values.zip(names).forEach { [value, name] -> recipes.add(RecipeDefinition.fromDict(name, value)) }
     }
 
     /**

@@ -20,7 +20,7 @@ import kotlin.test.assertNotEquals
 class SelfSignedCertificateTest {
     @Test
     fun `builds a self-signed P-256 certificate that never expires`() {
-        val (keys, certificate) = SelfSignedCertificate.generate("vane-busybar")
+        val [keys, certificate] = SelfSignedCertificate.generate("vane-busybar")
         assertEquals(3, certificate.version)
         assertEquals("CN=vane-busybar", certificate.subjectX500Principal.name)
         assertEquals(certificate.subjectX500Principal, certificate.issuerX500Principal)
@@ -33,7 +33,7 @@ class SelfSignedCertificateTest {
 
     @Test
     fun `pins the SHA-256 of the public key in base64url`() {
-        val (_, certificate) = SelfSignedCertificate.generate("vane-busybar")
+        val [_, certificate] = SelfSignedCertificate.generate("vane-busybar")
         val pin = BridgeTls.pinOf(certificate)
         assertEquals(43, pin.length)
         assertContentEquals(
@@ -45,7 +45,7 @@ class SelfSignedCertificateTest {
 
     @Test
     fun `completes a TLS handshake presenting the certificate`() {
-        val (keys, certificate) = SelfSignedCertificate.generate("vane-busybar")
+        val [keys, certificate] = SelfSignedCertificate.generate("vane-busybar")
         val keyStore = KeyStore.getInstance("PKCS12").apply {
             load(null, null)
             setKeyEntry("busybar", keys.private, CharArray(0), arrayOf(certificate))

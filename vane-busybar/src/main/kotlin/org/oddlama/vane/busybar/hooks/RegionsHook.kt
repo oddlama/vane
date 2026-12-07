@@ -33,18 +33,19 @@ class RegionsHook private constructor(private val busybar: BusyBar, private val 
     private var primed = false
 
     /** Batches visitor reports per region. */
-    private val visitors = VisitorAlerts { alert ->
-        busybar.stream.emit(
-            "region.visitor",
-            JSONObject()
-                .put("region", alert.regionName)
-                .put("visitors", JSONArray(alert.visitors))
-                .put("count", alert.count)
-                .put("head", alert.head ?: JSONObject.NULL),
-            alert.owner,
-            busybar.access.receiveRegionVisitors
-        )
-    }
+    private val visitors =
+        VisitorAlerts { (val regionName, val visitorNames = visitors, val count, val head, val owner) ->
+            busybar.stream.emit(
+                "region.visitor",
+                JSONObject()
+                    .put("region", regionName)
+                    .put("visitors", JSONArray(visitorNames))
+                    .put("count", count)
+                    .put("head", head ?: JSONObject.NULL),
+                owner,
+                busybar.access.receiveRegionVisitors
+            )
+        }
 
     /** Starts polling. */
     fun start() {

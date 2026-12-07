@@ -95,14 +95,15 @@ class LootDefinition(val name: String?) {
     )
 
     /** Converts serialized entries into runtime loot-table entries. */
-    fun entries(): List<LootTable.LootTableEntry> = entries.map { e ->
-        LootTable.LootTableEntry(
-            e.chance,
-            ItemUtil.itemstackFromString(e.itemDefinition!!).first!!,
-            e.amountMin,
-            e.amountMax
-        )
-    }
+    fun entries(): List<LootTable.LootTableEntry> =
+        entries.map { (val chance, val amountMin, val amountMax, val itemDefinition) ->
+            LootTable.LootTableEntry(
+                chance,
+                ItemUtil.itemstackFromString(itemDefinition!!).first!!,
+                amountMin,
+                amountMax
+            )
+        }
 
     /**
      * Deserialization helpers.
@@ -116,7 +117,7 @@ class LootDefinition(val name: String?) {
 
             val tableDict = rawDict.entries
                 .filter { it.key is String }
-                .associate { it.key as String to it.value }
+                .associate { [key, value] -> key as String to value }
 
             val tablesObj = LegacyKeys.lookup(tableDict, "Tables")
             require(tablesObj is List<*>) { "Invalid loot table: 'tables' must be a list" }
@@ -129,7 +130,7 @@ class LootDefinition(val name: String?) {
                 itemsObj.filterIsInstance<Map<*, *>>().forEach { e ->
                     val mapped = e.entries
                         .filter { it.key is String }
-                        .associate { it.key as String? to it.value }
+                        .associate { [key, value] -> key as String? to value }
                     table.add(Entry.deserialize(mapped))
                 }
             }

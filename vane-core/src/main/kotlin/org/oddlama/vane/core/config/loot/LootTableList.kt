@@ -21,7 +21,7 @@ class LootTableList : ConfigDictSerializable {
     override fun fromDict(dict: MutableMap<String, Any>) {
         val names = NAMES.fromYaml(dict.keys, "loot tables")
         tables.clear()
-        dict.values.zip(names).forEach { (raw, name) -> tables.add(LootDefinition.deserialize(name, raw)) }
+        dict.values.zip(names).forEach { [raw, name] -> tables.add(LootDefinition.deserialize(name, raw)) }
     }
 
     /**

@@ -100,7 +100,7 @@ object LegacyKeys {
     private fun findLegacyValue(section: ConfigurationSection, path: String): Any? {
         var current = section
         val components = path.split(".")
-        for ((i, component) in components.withIndex()) {
+        for ([i, component] in components.withIndex()) {
             val keys = current.getKeys(false)
             val key = component.takeIf { it in keys } ?: findLegacyKey(keys, component) ?: return null
             if (i == components.lastIndex) return current.get(key)

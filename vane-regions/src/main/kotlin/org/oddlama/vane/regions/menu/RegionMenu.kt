@@ -228,7 +228,7 @@ class RegionMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context
     private fun menuItemAssignRegionGroup(region: Region): MenuWidget {
         return MenuItem(2, itemAssignRegionGroup.item()) { player: Player?, menu: Menu?, _: MenuItem? ->
             menu!!.close(player!!)
-            val (allRegionGroups, filter) = module!!.administrableRegionGroups(player)
+            val [allRegionGroups, filter] = module!!.administrableRegionGroups(player)
             MenuFactory.genericSelector<RegionGroup?, Filter.StringFilter<RegionGroup?>?>(
                 getContext()!!,
                 player,

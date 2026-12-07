@@ -49,7 +49,7 @@ class ConfigMaterialField(
         if (!yaml.isString(yamlPath()))
             throw YamlLoadException("Invalid type for yaml path '${yamlPath()}', expected string")
         val str = yaml.getString(yamlPath())
-        val (ns, key) = requireNamespacedKeyParts(yamlPath(), str, "material")
+        val [ns, key] = requireNamespacedKeyParts(yamlPath(), str, "material")
         materialFrom(namespacedKey(ns, key))
             ?: throw YamlLoadException("Invalid material entry in list '${yamlPath()}': '$str' does not exist")
     }
@@ -57,7 +57,7 @@ class ConfigMaterialField(
     /** Loads this field value from YAML. */
     fun loadFromYaml(yaml: YamlConfiguration): Material {
         val str = yaml.getString(yamlPath())
-        val (ns, key) = requireNamespacedKeyParts(yamlPath(), str, "material")
+        val [ns, key] = requireNamespacedKeyParts(yamlPath(), str, "material")
         return materialFrom(namespacedKey(ns, key))!!
     }
 

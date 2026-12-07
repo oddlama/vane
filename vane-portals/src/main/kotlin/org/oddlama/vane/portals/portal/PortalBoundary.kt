@@ -462,12 +462,12 @@ class PortalBoundary private constructor(private val plane: Plane?) {
                 return null
             }
 
-            val result: Pair<MutableSet<Block>?, MutableSet<Block>?> =
+            val [boundaryBlocks, portalAreaBlocks] =
                 simultaneousFloodFill4(portalConstructor, potentialAreaBlocks, plane) ?: return null
 
             val boundary = PortalBoundary(plane)
-            boundary.boundaryBlocks = result.first
-            boundary.portalAreaBlocks = result.second
+            boundary.boundaryBlocks = boundaryBlocks
+            boundary.portalAreaBlocks = portalAreaBlocks
 
             // Remove origin block from a boundary list
             val iterator = boundary.boundaryBlocks!!.iterator()
@@ -748,10 +748,10 @@ class PortalBoundary private constructor(private val plane: Plane?) {
                 }
 
                 // Spawn location is middle of air blocks
-                val smallCoordEnd = airAboveWithBoundaryBelow[0]
-                val largeCoordEnd = airAboveWithBoundaryBelow[airAboveWithBoundaryBelow.size - 1]
-                val middleX = 0.5 + (smallCoordEnd.x + largeCoordEnd.x) / 2.0
-                val middleZ = 0.5 + (smallCoordEnd.z + largeCoordEnd.z) / 2.0
+                (val smallX = x, val smallZ = z) = airAboveWithBoundaryBelow[0]
+                (val largeX = x, val largeZ = z) = airAboveWithBoundaryBelow[airAboveWithBoundaryBelow.size - 1]
+                val middleX = 0.5 + (smallX + largeX) / 2.0
+                val middleZ = 0.5 + (smallZ + largeZ) / 2.0
                 boundary.spawn = Location(
                     airAboveOrigin.world,
                     middleX,

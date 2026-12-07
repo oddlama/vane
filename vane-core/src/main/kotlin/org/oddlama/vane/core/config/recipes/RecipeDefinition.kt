@@ -91,7 +91,7 @@ abstract class RecipeDefinition(val name: String?) {
 
             // Check if amount is included: only treat '*' as separator when the prefix is a valid int
             val multIdx = trimmed.indexOf('*')
-            val (amount, itemDef) = if (multIdx != -1) {
+            val [amount, itemDef] = if (multIdx != -1) {
                 val amt = trimmed.substring(0, multIdx).trim().toIntOrNull()
                 if (amt != null) amt.coerceAtLeast(1) to trimmed.substring(multIdx + 1).trim()
                 else 1 to trimmed
@@ -100,9 +100,9 @@ abstract class RecipeDefinition(val name: String?) {
             }
 
             // Exact choice of itemstack including NBT
-            val itemStackAndIsSimpleMat = ItemUtil.itemstackFromString(itemDef)
-            val itemStack = itemStackAndIsSimpleMat.first!!
-            val isSimpleMat = itemStackAndIsSimpleMat.second ?: false
+            val [parsedItemStack, parsedIsSimpleMat] = ItemUtil.itemstackFromString(itemDef)
+            val itemStack = parsedItemStack!!
+            val isSimpleMat = parsedIsSimpleMat ?: false
             if (isSimpleMat && amount == 1) return MaterialChoice(itemStack.type)
 
             itemStack.amount = amount

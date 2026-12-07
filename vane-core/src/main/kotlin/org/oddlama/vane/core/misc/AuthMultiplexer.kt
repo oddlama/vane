@@ -76,7 +76,7 @@ class AuthMultiplexer(context: Context<Core?>?) : Listener<Core?>(context), Plug
         player.playerListName(displayNameComponent)
 
         val originalPlayerId = storageAuthMultiplex[id]
-        val skin = try {
+        (val texture, val signature) = try {
             resolveSkin(originalPlayerId)
         } catch (e: IOException) {
             module!!.log.log(Level.WARNING, "Failed to resolve skin for uuid '$id'", e)
@@ -87,7 +87,7 @@ class AuthMultiplexer(context: Context<Core?>?) : Listener<Core?>(context), Plug
         }
 
         player.playerProfile = player.playerProfile.also {
-            it.setProperty(ProfileProperty("textures", skin.texture!!, skin.signature))
+            it.setProperty(ProfileProperty("textures", texture!!, signature))
         }
     }
 
@@ -118,9 +118,9 @@ class AuthMultiplexer(context: Context<Core?>?) : Listener<Core?>(context), Plug
                 storageAuthMultiplexerId[newUuid] = multiplexerId
                 markPersistentStorageDirty()
 
-                val multiplexedPlayer = module!!.server.getOfflinePlayer(newUuid)
-                if (multiplexedPlayer.isOnline) {
-                    tryInitMultiplexedPlayerName(multiplexedPlayer.player!!)
+                (val isOnline, val multiplexedPlayer = player) = module!!.server.getOfflinePlayer(newUuid)
+                if (isOnline) {
+                    tryInitMultiplexedPlayerName(multiplexedPlayer!!)
                 }
             }
         } catch (e: IOException) {

@@ -45,7 +45,7 @@ class PortalActivator(context: Context<Portals?>?) : Listener<Portals?>(context)
     /** Opens the portal console menu when a portal console block is used. */
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = false)
     fun onPlayerInteractConsole(event: PlayerInteractEvent) {
-        val (module, block) = requireModuleAndClickedBlock(event) ?: return
+        val [module, block] = requireModuleAndClickedBlock(event) ?: return
         val portalBlock: PortalBlockLookup? = module.portalBlockFor(block)
         if (portalBlock == null || portalBlock.type() != PortalBlock.Type.CONSOLE) {
             return
@@ -64,7 +64,7 @@ class PortalActivator(context: Context<Portals?>?) : Listener<Portals?>(context)
     /** Toggles controlled portals when a bound switch is interacted with. */
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     fun onPlayerInteractSwitch(event: PlayerInteractEvent) {
-        val (module, block) = requireModuleAndClickedBlock(event) ?: return
+        val [module, block] = requireModuleAndClickedBlock(event) ?: return
         val allowDisable = when {
             block.type == Material.LEVER -> true
             Tag.BUTTONS.isTagged(block.type) -> false

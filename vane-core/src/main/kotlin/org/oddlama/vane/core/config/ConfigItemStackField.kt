@@ -64,7 +64,7 @@ class ConfigItemStackField(
                     if (!yaml.isString(varPath))
                         throw YamlLoadException("Invalid type for yaml path '$varPath', expected list")
                     val str = yaml.getString(varPath)!!
-                    val (ns, key) = requireNamespacedKeyParts(yamlPath(), str, "material")
+                    val [ns, key] = requireNamespacedKeyParts(yamlPath(), str, "material")
                     if (ns.isEmpty() || key.isEmpty())
                         throw YamlLoadException("Invalid material for yaml path '${yamlPath()}': '$str' is not a valid namespaced key")
                 }
@@ -93,7 +93,7 @@ class ConfigItemStackField(
                 "amount" -> amount = yaml.getInt(varPath)
             }
         }
-        val (ns, key) = requireNamespacedKeyParts(yamlPath(), materialStr, "material")
+        val [ns, key] = requireNamespacedKeyParts(yamlPath(), materialStr, "material")
         return ItemStack(materialFrom(namespacedKey(ns, key))!!, amount)
     }
 

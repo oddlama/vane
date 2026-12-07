@@ -278,7 +278,7 @@ class BridgeServer(private val host: Host, private val heads: Heads, private val
             var next: String? = client.queue.poll()
             if (next == null && waitSeconds > 0) next = client.queue.poll(waitSeconds, TimeUnit.SECONDS)
             while (next != null) {
-                if (next === CLOSE) {
+                if (next == CLOSE) {
                     endSession(client)
                     break
                 }

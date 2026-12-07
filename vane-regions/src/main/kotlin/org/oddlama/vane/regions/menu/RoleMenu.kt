@@ -315,7 +315,7 @@ class RoleMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context.n
     private fun menuItemAssignPlayer(group: RegionGroup, role: Role): MenuWidget {
         return MenuItem(7, itemAssignPlayer.item()) { player: Player?, menu: Menu?, self: MenuItem? ->
             menu!!.close(player!!)
-            val (allPlayers, filter) = sortedOfflinePlayers()
+            val [allPlayers, filter] = sortedOfflinePlayers()
             MenuFactory.genericSelector<OfflinePlayer?, Filter.StringFilter<OfflinePlayer?>?>(
                 getContext()!!,
                 player,
@@ -347,7 +347,7 @@ class RoleMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context.n
     private fun menuItemRemovePlayer(group: RegionGroup, role: Role): MenuWidget {
         return MenuItem(8, itemRemovePlayer.item()) { player: Player?, menu: Menu?, self: MenuItem? ->
             menu!!.close(player!!)
-            val (allPlayers, filter) = sortedOfflinePlayers()
+            val [allPlayers, filter] = sortedOfflinePlayers()
             MenuFactory.genericSelector<OfflinePlayer?, Filter.StringFilter<OfflinePlayer?>?>(
                 getContext()!!,
                 player,
