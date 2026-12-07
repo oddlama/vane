@@ -97,7 +97,7 @@ subprojects {
     pluginManager.apply("org.jetbrains.kotlin.jvm")
 
     group = "org.oddlama.vane"
-    version = "1.23.0"
+    version = "1.24.0-beta.1"
 
     repositories {
         mavenLocal()
