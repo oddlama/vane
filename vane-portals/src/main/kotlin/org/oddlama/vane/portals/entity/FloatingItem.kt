@@ -85,7 +85,7 @@ class FloatingItem(entitytypes: EntityType<out ItemEntity>, world: Level) : Item
     /** Sets the displayed item and mirrors its hover name as entity custom name. */
     override fun setItem(itemStack: ItemStack) {
         super.setItem(itemStack)
-        isCustomNameVisible = itemStack.hoverName.toFlatList().isNotEmpty()
+        isCustomNameVisible = itemStack.hoverName.string.isNotEmpty()
         if (isCustomNameVisible) {
             customName = itemStack.hoverName
         }

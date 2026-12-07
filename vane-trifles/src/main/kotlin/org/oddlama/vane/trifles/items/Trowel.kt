@@ -9,7 +9,7 @@ import net.minecraft.world.InteractionHand
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.context.BlockPlaceContext
 import net.minecraft.world.item.context.UseOnContext
-import net.minecraft.world.level.block.SoundType
+import net.minecraft.world.level.block.sounds.BlockSoundSet
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.BlockHitResult
 import net.minecraft.world.phys.Vec3
@@ -225,13 +225,13 @@ class Trowel(context: Context<Trifles?>) : org.oddlama.vane.core.item.CustomItem
             )
 
             // Resolve placement sound before possible item consumption.
-            var soundType: SoundType? = null
+            var soundSet: BlockSoundSet? = null
             if (itemHandle.item is BlockItem) {
                 val blockItem = itemHandle.item as BlockItem
                 val placeState: BlockState? = blockItem
                     .block
                     .getStateForPlacement(BlockPlaceContext(actionContext))
-                soundType = placeState?.soundType
+                soundSet = placeState?.getSounds(nmsWorld)
             }
 
             // Execute placement through NMS for full vanilla behavior parity.
@@ -245,14 +245,15 @@ class Trowel(context: Context<Trifles?>) : org.oddlama.vane.core.item.CustomItem
             if (result.consumesAction()) {
                 PlayerUtil.swingArm(player, EquipmentSlot.HAND)
                 ItemUtil.damageItem(player, itemInHand, 1)
-                if (soundType != null) {
+                val placeSound = soundSet?.placeSound()?.orElse(null)
+                if (placeSound != null) {
                     nmsWorld.playSound(
                         null,
                         blockPos,
-                        soundType.placeSound,
+                        placeSound,
                         SoundSource.BLOCKS,
-                        (soundType.getVolume() + 1.0f) / 2.0f,
-                        soundType.getPitch() * 0.8f
+                        (soundSet.volume() + 1.0f) / 2.0f,
+                        soundSet.pitch() * 0.8f
                     )
                 }
                 CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(nmsPlayer, blockPos, itemHandle)

@@ -2,6 +2,7 @@ package org.oddlama.vane.enchantments
 
 import io.papermc.paper.plugin.bootstrap.BootstrapContext
 import io.papermc.paper.plugin.bootstrap.PluginBootstrap
+import io.papermc.paper.registry.RegistryKey
 import io.papermc.paper.registry.event.RegistryEvents
 import org.oddlama.vane.enchantments.enchantments.registry.*
 
@@ -12,7 +13,8 @@ import org.oddlama.vane.enchantments.enchantments.registry.*
 class EnchantmentsBootstrapper : PluginBootstrap {
     /**
      * The [bootstrap] function is called by the PaperMC framework to bootstrap the plugin. It registers an event
-     * handler for the [RegistryEvents.ENCHANTMENT] event, which is fired when enchantments are registered.
+     * handler for the compose event of the [RegistryKey.ENCHANTMENT] registry, which is fired when enchantments are
+     * registered.
      *
      * @param context The [BootstrapContext] provided by the PaperMC framework, containing information and
      *        utilities for bootstrapping the plugin.
@@ -21,7 +23,7 @@ class EnchantmentsBootstrapper : PluginBootstrap {
         context
             .lifecycleManager
             .registerEventHandler(
-                RegistryEvents.ENCHANTMENT.compose()
+                RegistryEvents.compose(RegistryKey.ENCHANTMENT)
                     .newHandler { event ->
                         AngelRegistry(event)
                         GrapplingHookRegistry(event)

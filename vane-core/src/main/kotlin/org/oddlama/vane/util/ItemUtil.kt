@@ -11,7 +11,6 @@ import net.kyori.adventure.text.event.HoverEvent
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
-import net.minecraft.commands.Commands
 import net.minecraft.commands.arguments.item.ItemParser
 import net.minecraft.data.registries.VanillaRegistries
 import net.minecraft.world.item.Item
@@ -298,7 +297,7 @@ object ItemUtil {
         // of whatever the extended material gave us.
         val vanillaDefinition = itemStack!!.type.key().toString() + definition.substring(nbtDelim)
         try {
-            val parsedNbt = ItemParser(Commands.createValidationContext(VanillaRegistries.createWorldLookup()))
+            val parsedNbt = ItemParser(VanillaRegistries.createWorldLookup())
                 .parse(StringReader(vanillaDefinition))
                 .components()
 
