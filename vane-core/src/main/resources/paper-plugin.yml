@@ -8,6 +8,6 @@ website: 'https://github.com/oddlama/vane'
 
 main: org.oddlama.vane.core.Core
 
-api-version: '26.3'
+api-version: '26.4'
 
 load: STARTUP

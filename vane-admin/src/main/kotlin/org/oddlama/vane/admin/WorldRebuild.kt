@@ -111,15 +111,9 @@ class WorldRebuild(context: Context<Admin?>) : Listener<Admin?>(
             state.update(true, false)
             state.update(true, false)
 
-            block
-                .world
-                .playSound(
-                    block.location,
-                    block.blockSoundGroup.placeSound,
-                    SoundCategory.BLOCKS,
-                    1.0f,
-                    0.8f
-                )
+            block.blockSoundGroup.placeSound?.let { placeSound ->
+                block.world.playSound(block.location, placeSound, SoundCategory.BLOCKS, 1.0f, 0.8f)
+            }
         }
 
         /** Restores all remaining states immediately and completes this rebuilder. */

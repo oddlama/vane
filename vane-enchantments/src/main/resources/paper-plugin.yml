@@ -10,7 +10,7 @@ website: 'https://github.com/oddlama/vane'
 main: org.oddlama.vane.enchantments.Enchantments
 bootstrapper: org.oddlama.vane.enchantments.EnchantmentsBootstrapper
 
-api-version: '26.3'
+api-version: '26.4'
 load: STARTUP
 dependencies:
   server:

@@ -1,5 +1,5 @@
 [versions]
-paper = "26.4-rc-1.build.+"
+paper = "26.4-rc-2.build.+"
 velocity = "4.3.1"
 bstats = "3.2.1"
 dokka = "2.3.0"
