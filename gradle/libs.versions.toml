@@ -3,7 +3,7 @@ paper = "26.4.build.+"
 velocity = "4.3.2-SNAPSHOT"
 bstats = "3.2.1"
 dokka = "2.3.1"
-geyser = "2.12.1-SNAPSHOT"
+geyser = "2.12.2-SNAPSHOT"
 
 [libraries]
 annotations = { group = "org.jetbrains", name = "annotations", version = "26.1.0" }
