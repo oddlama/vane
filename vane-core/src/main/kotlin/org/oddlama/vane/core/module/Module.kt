@@ -1,5 +1,7 @@
 package org.oddlama.vane.core.module
 
+import io.papermc.paper.loot.LootContextKeys
+import io.papermc.paper.math.Position
 import io.papermc.paper.plugin.lifecycle.event.LifecycleEventManager
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger
@@ -486,12 +488,16 @@ abstract class Module<T : Module<T?>?> : JavaPlugin(), Context<T?>, Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onModuleLootGenerate(event: LootGenerateEvent) {
         val additionalLootTable = additionalLootTables[event.lootTable.key] ?: return
-        val loc = event.lootContext.location
+        val context = event.lootContext
+        // Not every loot context carries a position; fall back to the looted entity, else the world origin.
+        val pos = context.get(LootContextKeys.ORIGIN)
+            ?: context.get(LootContextKeys.THIS_ENTITY)?.location
+            ?: Position.BLOCK_ZERO
         val localRandom = Random(
             (random.nextInt() +
-                    (loc.blockX and (0xffff shl 16)) +
-                    (loc.blockY and (0xffff shl 32)) +
-                    (loc.blockZ and (0xffff shl 48))).toLong()
+                    (pos.blockX() and (0xffff shl 16)) +
+                    (pos.blockY() and (0xffff shl 32)) +
+                    (pos.blockZ() and (0xffff shl 48))).toLong()
         )
         additionalLootTable.generateLoot(event.loot, localRandom)
     }

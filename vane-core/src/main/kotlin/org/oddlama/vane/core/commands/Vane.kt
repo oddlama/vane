@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import io.papermc.paper.command.brigadier.Commands
+import io.papermc.paper.loot.LootContextKeys
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import org.bukkit.loot.LootContext
@@ -116,10 +117,11 @@ class Vane(context: Context<Core?>) : org.oddlama.vane.core.command.Command<Core
     private fun testTomeGeneration() {
         val lootTable = LootTables.ABANDONED_MINESHAFT.lootTable
         val inventory = module!!.server.createInventory(null, 3 * 9)
-        val context = LootContext.Builder(
-            module!!.server.worlds[0].getBlockAt(0, 0, 0).location
-        ).build()
-        val random = Random()
+        val world = module!!.server.worlds[0]
+        val context = LootContext.builder(world)
+            .with(LootContextKeys.ORIGIN, world.getBlockAt(0, 0, 0).location)
+            .withRandom(Random())
+            .build()
 
         val simulationCount = 10000
         val gtPercentage = 0.2
@@ -130,7 +132,7 @@ class Vane(context: Context<Core?>) : org.oddlama.vane.core.command.Command<Core
 
         repeat(simulationCount) {
             inventory.clear()
-            lootTable.fillInventory(inventory, random, context)
+            lootTable.fillInventory(inventory, context)
             inventory.storageContents.forEach { item ->
                 if (item != null && item.hasItemMeta()) {
                     val modelData = item.itemMeta.customModelDataComponent.floats
