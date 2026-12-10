@@ -493,12 +493,11 @@ abstract class Module<T : Module<T?>?> : JavaPlugin(), Context<T?>, Listener {
         val pos = context.get(LootContextKeys.ORIGIN)
             ?: context.get(LootContextKeys.THIS_ENTITY)?.location
             ?: Position.BLOCK_ZERO
-        val localRandom = Random(
-            (random.nextInt() +
-                    (pos.blockX() and (0xffff shl 16)) +
-                    (pos.blockY() and (0xffff shl 32)) +
-                    (pos.blockZ() and (0xffff shl 48))).toLong()
-        )
+        // Pack the low 16 bits of each coordinate into its own slot of a Long, then mix with fresh randomness.
+        val positionBits = ((pos.blockX().toLong() and 0xffff) shl 16) or
+                ((pos.blockY().toLong() and 0xffff) shl 32) or
+                ((pos.blockZ().toLong() and 0xffff) shl 48)
+        val localRandom = Random(random.nextLong() xor positionBits)
         additionalLootTable.generateLoot(event.loot, localRandom)
     }
 
