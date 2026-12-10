@@ -2,7 +2,7 @@
 paper = "26.4.build.+"
 velocity = "4.3.2-SNAPSHOT"
 bstats = "3.2.1"
-dokka = "2.3.0"
+dokka = "2.3.1"
 geyser = "2.12.1-SNAPSHOT"
 
 [libraries]
@@ -31,14 +31,14 @@ bstatsVelocity = { group = "org.bstats", name = "bstats-velocity", version.ref =
 paperApi = { group = "io.papermc.paper", name = "paper-api", version.ref = "paper" }
 serviceIo = { group = "net.thenextlvl", name = "service-io", version = "2.6.0" }
 velocity = { group = "com.velocitypowered", name = "velocity-api", version.ref = "velocity" }
-packetEvents = { group = "com.github.retrooper", name = "packetevents-spigot", version = "2.14.0" }
+packetEvents = { group = "com.github.retrooper", name = "packetevents-spigot", version = "2.15.0" }
 
 # spotbugs / findbugs annotations (avoids missing annotation warnings)
 spotbugsAnnotations = { group = "com.github.spotbugs", name = "spotbugs-annotations", version = "4.10.5" }
 
 # maps
 dynmap = { group = "us.dynmap", name = "DynmapCoreAPI", version = "3.8" }
-bluemap = { group = "de.bluecolored", name = "bluemap-api", version = "2.8.3" }
+bluemap = { group = "de.bluecolored", name = "bluemap-api", version = "2.8.4" }
 
 [plugins]
 paperweightUserdev = { id = "io.papermc.paperweight.userdev", version = "2.0.0-beta.+" }
