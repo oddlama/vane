@@ -148,9 +148,9 @@ class Vane(context: Context<Core?>) : org.oddlama.vane.core.command.Command<Core
             tomes == 0 -> module!!.log.severe("0 tomes were generated in $simulationCount chests.")
             tomes > gtPercentage * simulationCount * tolerance &&
                     tomes < (gtPercentage * simulationCount) / tolerance ->
-                module!!.log.warning(msg)
+                module!!.log.info(msg)
 
-            else -> module!!.log.info(msg)
+            else -> module!!.log.warning(msg)
         }
     }
 
