@@ -7,7 +7,7 @@ geyser = "2.12.2-SNAPSHOT"
 
 [libraries]
 annotations = { group = "org.jetbrains", name = "annotations", version = "26.1.0" }
-json = { group = "org.json", name = "json", version = "20260814" }
+json = { group = "org.json", name = "json", version = "20261213" }
 slf4j = { group = "org.slf4j", name = "slf4j-api", version = "2.0.20" }
 
 # Pins for vulnerable transitive dependencies dragged in by paper-api's
