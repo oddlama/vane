@@ -6,11 +6,50 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  # Builds vane-core alone first. It resolves the plugin classpath, the Paper dev bundle and the
+  # dependencies every module shares, and saves them to the Gradle cache. With a cold cache, eleven
+  # jobs resolving all of that at once got HTTP 429 from Maven Central.
+  core:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: 25
+          distribution: 'corretto'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
+
+      - name: Gradle build
+        run: |
+          cd vane-core
+          ../gradlew build
+          echo "git_hash=$(git rev-parse --short "$GITHUB_SHA")" >> $GITHUB_ENV
+
+      - name: Upload JAR
+        if: ${{ github.event_name != 'pull_request'}}
+        uses: actions/upload-artifact@v7
+        with:
+          name: vane-core-${{ env.git_hash }}.jar
+          path: target/vane-core-*.jar
+          archive: false
+
+  # The other modules start from the cache core saved: a job with no cache entry of its own
+  # restores the newest entry for the same OS.
+  modules:
+    needs: core
     runs-on: ubuntu-latest
     strategy:
+      # One failing module must not cancel the others.
+      fail-fast: false
       matrix:
-        project: [ 'admin', 'bedtime', 'busybar', 'core', 'enchantments', 'permissions', 'portals', 'regions', 'trifles', 'velocity', 'geyser-extension' ]
+        project: [ 'admin', 'bedtime', 'busybar', 'enchantments', 'permissions', 'portals', 'regions', 'trifles', 'velocity', 'geyser-extension' ]
 
     steps:
       - uses: actions/checkout@v7
