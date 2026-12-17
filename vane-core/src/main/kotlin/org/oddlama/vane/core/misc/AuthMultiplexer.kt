@@ -38,9 +38,9 @@ class AuthMultiplexer(context: Context<Core?>?) : Listener<Core?>(context), Plug
         super.onEnable()
         try {
             module!!.server.messenger.registerIncomingPluginChannel(module!!, CHANNEL_AUTH_MULTIPLEX, this)
-        } catch (_: IllegalArgumentException) {
-            // Channel already registered for this plugin; ignore to allow safe reloads
-            module!!.log.info("AuthMultiplexer: incoming channel '$CHANNEL_AUTH_MULTIPLEX' already registered, skipping")
+        } catch (e: IllegalArgumentException) {
+            // Thrown both for an invalid channel name and for a duplicate registration (e.g. on reload)
+            module!!.log.warning("AuthMultiplexer: could not register incoming channel '$CHANNEL_AUTH_MULTIPLEX': ${e.message}")
         }
     }
 
@@ -131,6 +131,7 @@ class AuthMultiplexer(context: Context<Core?>?) : Listener<Core?>(context), Plug
     /** Channel constants for auth multiplex messaging. */
     companion object {
         /** Plugin message channel used by vane proxy auth multiplexing. */
-        const val CHANNEL_AUTH_MULTIPLEX: String = "vane_proxy:AuthMultiplex"
+        // Must match VaneProxyPlugin.CHANNEL_AUTH_MULTIPLEX; Paper requires channel names to be lowercase
+        const val CHANNEL_AUTH_MULTIPLEX: String = "vane_proxy:auth_multiplex"
     }
 }
