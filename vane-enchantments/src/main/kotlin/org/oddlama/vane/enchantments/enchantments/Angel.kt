@@ -119,8 +119,13 @@ class Angel(context: Context<Enchantments?>) : CustomEnchantment<Enchantments?>(
             return
         }
 
-        // Scale the delta dependent on the angle. Higher angle -> less effect
+        // The angle to a zero vector is undefined (NaN), which would make setVelocity throw
         val vel = player.velocity
+        if (vel.lengthSquared() == 0.0) {
+            return
+        }
+
+        // Scale the delta dependent on the angle. Higher angle -> less effect
         val delta = configAccelerationPercentage * (1.0 - dir.angle(vel) / Math.PI)
         val factor = speedFor(level)
 
