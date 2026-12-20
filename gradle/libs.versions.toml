@@ -42,6 +42,6 @@ bluemap = { group = "de.bluecolored", name = "bluemap-api", version = "2.8.4" }
 
 [plugins]
 paperweightUserdev = { id = "io.papermc.paperweight.userdev", version = "2.0.0-beta.+" }
-runPaper = { id = "xyz.jpenilla.run-paper", version = "3.1.0" }
+runPaper = { id = "xyz.jpenilla.run-paper", version = "3.2.0" }
 shadow = { id = "com.gradleup.shadow", version = "9.6.1" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
