@@ -561,12 +561,14 @@ class Regions : Module<Regions?>() {
 
     /**
      * Removes a region from storage, indexes, markers, and dependent menus.
+     *
+     * @return `false` when the region was already removed.
      */
-    fun removeRegion(region: Region) {
+    fun removeRegion(region: Region): Boolean {
         // Remove region from storage
         if (regions.remove(region.id()) == null) {
             // Was already removed
-            return
+            return false
         }
 
         // Force update storage now, as a precaution.
@@ -587,6 +589,7 @@ class Regions : Module<Regions?>() {
 
         // Remove map marker
         removeMarker(region.id()!!)
+        return true
     }
 
     /**

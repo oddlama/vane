@@ -186,7 +186,10 @@ class RegionMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context
                     if (player2 == null || !module!!.mayAdministrate(player2, region)) {
                         return@confirm Menu.ClickResult.ERROR
                     }
-                    module!!.removeRegion(region)
+                    // The menu only closes on the next tick, so this can be clicked more than once.
+                    if (!module!!.removeRegion(region)) {
+                        return@confirm Menu.ClickResult.ERROR
+                    }
 
                     // Give back money
                     val tempSel = RegionSelection(module!!)
