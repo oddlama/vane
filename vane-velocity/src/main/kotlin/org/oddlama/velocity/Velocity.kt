@@ -91,6 +91,7 @@ class Velocity @Inject constructor(
         eventManager.register(this, ProxyLoginListener(this))
         eventManager.register(this, ProxyDisconnectListener(this))
         eventManager.register(this, ProxyBusyBarListener(this))
+        eventManager.register(this, ProxyPluginMessageListener())
 
         maintenance.load()
         busyBar.start()
