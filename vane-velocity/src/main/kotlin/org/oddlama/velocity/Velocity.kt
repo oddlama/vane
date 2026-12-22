@@ -52,6 +52,10 @@ class Velocity @Inject constructor(
      */
     val rawProxy: ProxyServer
 
+    /** Secret shared with the backends for player info forwarding, empty when there is none. */
+    val forwardingSecret: ByteArray
+        get() = (rawProxy as? VelocityServer)?.configuration?.forwardingSecret ?: ByteArray(0)
+
     // bStats
     /**
      * bStats factory retained so metrics can be initialized during plugin startup.

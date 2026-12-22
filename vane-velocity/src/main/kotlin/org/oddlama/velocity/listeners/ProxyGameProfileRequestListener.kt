@@ -49,7 +49,15 @@ class ProxyGameProfileRequestListener(private val velocity: Velocity) {
 
         val server = getServerForHost(velocity.rawProxy, virtualHost)
         val serverInfo = VelocityCompatServerInfo(server)
-        registerAuthMultiplexPlayer(serverInfo, player)
+        val secret = velocity.forwardingSecret
+        if (secret.isEmpty()) {
+            velocity.getLogger().log(
+                Level.WARNING,
+                "Velocity has no forwarding secret, so backends cannot be told about multiplexed players"
+            )
+        } else {
+            registerAuthMultiplexPlayer(serverInfo, player, secret)
+        }
 
         // Now we can finally put our player in `multiplexed_uuids` :)
         velocity.multiplexedUuids[player.newUuid] = player.originalUuid

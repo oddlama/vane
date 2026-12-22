@@ -1,6 +1,7 @@
 package org.oddlama.vane.core.misc
 
 import com.destroystokyo.paper.profile.ProfileProperty
+import io.papermc.paper.configuration.GlobalConfiguration
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -32,6 +33,9 @@ class AuthMultiplexer(context: Context<Core?>?) : Listener<Core?>(context), Plug
     /** Mapping from multiplexed UUID to multiplex slot identifier. */
     @Persistent
     var storageAuthMultiplexerId: MutableMap<UUID?, Int?> = mutableMapOf()
+
+    /** Whether a refused message was reported already. */
+    private var warnedRejected = false
 
     /** Registers incoming plugin message channel. */
     override fun onEnable() {
@@ -97,13 +101,35 @@ class AuthMultiplexer(context: Context<Core?>?) : Listener<Core?>(context), Plug
         tryInitMultiplexedPlayerName(event.player)
     }
 
+    /** Secret shared with the proxy, empty when none is configured. Used even if forwarding itself is off. */
+    private fun forwardingSecret(): ByteArray =
+        GlobalConfiguration.get().proxies.velocity.secret.orEmpty().toByteArray()
+
+    /** Reports a refused message, but only the first one, since clients can send any number of them. */
+    private fun warnRejected(player: Player) {
+        if (warnedRejected) return
+        warnedRejected = true
+        module!!.log.warning(
+            "[multiplex] Refused a message without a valid signature, received via ${player.name}. It was either " +
+                    "forged by a client, or vane-velocity is outdated, or proxies.velocity.secret in " +
+                    "paper-global.yml does not match the forwarding secret of Velocity. Further ones are not logged."
+        )
+    }
+
     /** Receives multiplex registration payloads from proxy and updates mappings. */
     @Synchronized
     override fun onPluginMessageReceived(channel: String, player: Player, bytes: ByteArray) {
         if (channel != CHANNEL_AUTH_MULTIPLEX) return
 
+        // Players can send messages on any channel, so only trust what the proxy signed.
+        val payload = AuthMultiplexSignature.open(bytes, forwardingSecret())
+        if (payload == null) {
+            warnRejected(player)
+            return
+        }
+
         try {
-            DataInputStream(ByteArrayInputStream(bytes)).use { input ->
+            DataInputStream(ByteArrayInputStream(payload)).use { input ->
                 val multiplexerId = input.readInt()
                 val oldUuid = UUID.fromString(input.readUTF())
                 val oldName = input.readUTF()

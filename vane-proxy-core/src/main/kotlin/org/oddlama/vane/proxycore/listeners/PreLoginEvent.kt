@@ -3,6 +3,7 @@ package org.oddlama.vane.proxycore.listeners
 import org.oddlama.vane.proxycore.Maintenance
 import org.oddlama.vane.proxycore.Util
 import org.oddlama.vane.proxycore.VaneProxyPlugin
+import org.oddlama.vane.proxycore.util.AuthMultiplexSignature
 import org.oddlama.vane.proxycore.config.AuthMultiplex
 import org.oddlama.vane.proxycore.config.IVaneProxyServerInfo
 import org.oddlama.vane.proxycore.util.Resolve.resolveUuid
@@ -141,11 +142,13 @@ abstract class PreLoginEvent(@JvmField var plugin: VaneProxyPlugin) : ProxyEvent
          *
          * @param server destination backend server.
          * @param multiplexedPlayer multiplexed identity payload.
+         * @param secret the player info forwarding secret shared with the backend, to sign the message.
          */
         @JvmStatic
         fun registerAuthMultiplexPlayer(
             server: IVaneProxyServerInfo,
-            multiplexedPlayer: MultiplexedPlayer
+            multiplexedPlayer: MultiplexedPlayer,
+            secret: ByteArray
         ) {
             val stream = ByteArrayOutputStream()
             val out = DataOutputStream(stream)
@@ -162,7 +165,7 @@ abstract class PreLoginEvent(@JvmField var plugin: VaneProxyPlugin) : ProxyEvent
                     .log(Level.SEVERE, "Failed to write multiplexed player data", e)
             }
 
-            server.sendData(stream.toByteArray())
+            server.sendData(AuthMultiplexSignature.sign(stream.toByteArray(), secret))
         }
     }
 }
