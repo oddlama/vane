@@ -3048,8 +3048,9 @@ against the actual content.</p>
         <div class="prose prose-slate prose-img:rounded-xl prose-img:sm:m-4 prose-img:w-full prose-img:sm:w-1/2 prose-img:lg:w-2/5 prose-img:min-w-32 prose-img:max-w-full prose-img:float-right prose-img:clear-right prose-h1:clear-right prose-h2:clear-right dark:prose-invert max-w-none">
             <p>Do you hate it that players can infer the commands and plugins installed on your server? This is possible because they
 get a different error message for unknown commands as opposed to just lacking the required permission.</p>
-<p>Vane replaces the error message with the exact <code>unknown-command</code> message from your
-<code>spigot.yml</code>, which prevents leaking any information. Additionally, tab completion will also only be changed to only
+<p>Vane replaces the error message with the exact message your server shows for unknown commands,
+which prevents leaking any information. If you turn that message off with <code>messages.send-command-parse-failure-message</code>
+in <code>config/paper-global.yml</code>, or another plugin changes it, vane follows suit. Additionally, tab completion will only
 show commands to which a player has access.</p>
         </div>
         <div class="clear-right"><!-- spacer --></div>
