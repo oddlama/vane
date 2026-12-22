@@ -192,13 +192,15 @@ abstract class VaneProxyPlugin {
     }
 
     /**
-     * Determines whether [uuid] is allowed to join while maintenance mode is active.
+     * Determines whether [connection] is allowed to join while maintenance mode is active.
      *
-     * @param uuid player UUID to test.
+     * Checks the connection itself, as the proxy does not list players as online until their login completed.
+     *
+     * @param connection connection which is logging in, with its permissions already set up.
      * @return `true` if the player can join.
      */
-    fun canJoinMaintenance(uuid: UUID?): Boolean =
-        !maintenance.enabled() || proxy.hasPermission(uuid, "vane_proxy.bypass_maintenance")
+    fun canJoinMaintenance(connection: ProxyPendingConnection): Boolean =
+        !maintenance.enabled() || connection.hasPermission(proxy, Maintenance.BYPASS_PERMISSION)
 
     companion object {
         /** Namespace part of the auth multiplex plugin message channel. */

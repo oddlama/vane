@@ -1,6 +1,5 @@
 package org.oddlama.vane.proxycore.listeners
 
-import org.oddlama.vane.proxycore.Maintenance
 import org.oddlama.vane.proxycore.Util
 import org.oddlama.vane.proxycore.VaneProxyPlugin
 import org.oddlama.vane.proxycore.util.AuthMultiplexSignature
@@ -54,11 +53,6 @@ abstract class PreLoginEvent(@JvmField var plugin: VaneProxyPlugin) : ProxyEvent
             return
         } catch (e: URISyntaxException) {
             plugin.getLogger().log(Level.WARNING, "Failed to resolve UUID for player '$playerName'", e)
-            return
-        }
-
-        if (!plugin.canJoinMaintenance(uuid)) {
-            this.cancel(plugin.maintenance.formatMessage(Maintenance.MESSAGE_CONNECT))
             return
         }
 

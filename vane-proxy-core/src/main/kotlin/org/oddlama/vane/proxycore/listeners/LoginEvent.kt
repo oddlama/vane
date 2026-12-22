@@ -5,7 +5,6 @@ import org.oddlama.vane.proxycore.ProxyPendingConnection
 import org.oddlama.vane.proxycore.VaneProxyPlugin
 import org.oddlama.vane.proxycore.config.IVaneProxyServerInfo
 import org.oddlama.vane.proxycore.config.ManagedServer
-import java.util.*
 import java.util.logging.Level
 
 /**
@@ -22,11 +21,7 @@ abstract class LoginEvent(
 ) : ProxyEvent, ProxyCancellableEvent {
     /** Executes login flow checks and cancellation/startup actions. */
     override fun fire() {
-        val connectionUuid: UUID = checkNotNull(connection.uniqueId)
-
-        val uuid = plugin.multiplexedUuids.getOrDefault(connectionUuid, connectionUuid)
-
-        if (!plugin.canJoinMaintenance(uuid)) {
+        if (!plugin.canJoinMaintenance(connection)) {
             this.cancel(plugin.maintenance.formatMessage(Maintenance.MESSAGE_CONNECT))
             return
         }
