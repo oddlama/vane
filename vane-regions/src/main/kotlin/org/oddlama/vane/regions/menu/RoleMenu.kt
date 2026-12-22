@@ -333,6 +333,7 @@ class RoleMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context.n
                     allPlayers.remove(p)
                     m!!.update()
                     group.playerToRole()!![p!!.uniqueId] = role.id()
+                    markPersistentStorageDirty()
                     Menu.ClickResult.SUCCESS
                 },
                 { player2: Player? -> player2?.let { menu.open(it) } }
@@ -365,6 +366,7 @@ class RoleMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context.n
                     allPlayers.remove(p)
                     m!!.update()
                     group.playerToRole()!!.remove(p!!.uniqueId)
+                    markPersistentStorageDirty()
                     Menu.ClickResult.SUCCESS
                 },
                 { player2: Player? -> player2?.let { menu.open(it) } }
