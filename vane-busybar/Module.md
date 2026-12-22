@@ -33,6 +33,9 @@ when it names a session that ended, a new session starts with a `snapshot`. A se
 connected bridge until it goes a minute without a poll, and ends like a stream would: after
 `server.stop`, a new `/busybar link`, or when it falls 1024 events behind.
 
+A player can have eight bridges connected, streams and sessions together. Beyond that, a new
+bridge ends their oldest poll session, or is answered `429` when all eight are streams.
+
 | Event                                            | Sent to                                   | Source                                                                         |
 |--------------------------------------------------|-------------------------------------------|--------------------------------------------------------------------------------|
 | `snapshot`                                       | the connecting bridge                     | on connect                                                                     |
