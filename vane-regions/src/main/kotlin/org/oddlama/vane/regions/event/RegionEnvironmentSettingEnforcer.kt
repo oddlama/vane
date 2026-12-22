@@ -223,8 +223,21 @@ class RegionEnvironmentSettingEnforcer(context: Context<Regions?>?) : Listener<R
 
             if (sourcePvpRestricted || checkSettingAt(target.location, EnvironmentSetting.PVP, false)) {
                 event.setIntensity(target, 0.0)
-                return
             }
+        }
+    }
+
+    /**
+     * Enforces PVP restrictions for the clouds left by lingering potions.
+     */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    fun onAreaEffectCloudApply(event: AreaEffectCloudApplyEvent) {
+        val thrower = event.entity.source as? Player ?: return
+        val sourcePvpRestricted = checkSettingAt(thrower.location, EnvironmentSetting.PVP, false)
+
+        event.affectedEntities.removeIf { target ->
+            target is Player &&
+                    (sourcePvpRestricted || checkSettingAt(target.location, EnvironmentSetting.PVP, false))
         }
     }
 }
