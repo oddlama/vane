@@ -76,6 +76,15 @@ class RegionRoleSettingEnforcer(context: Context<Regions?>?) : Listener<Regions?
     }
 
     /**
+     * Returns the player acting through [entity], either directly or by shooting it.
+     */
+    private fun responsiblePlayer(entity: Entity?): Player? = when (entity) {
+        is Player -> entity
+        is Projectile -> entity.shooter as? Player
+        else -> null
+    }
+
+    /**
      * Cancels block breaking when `BUILD` is denied.
      */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
@@ -103,27 +112,19 @@ class RegionRoleSettingEnforcer(context: Context<Regions?>?) : Listener<Regions?
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     fun onEntityDamageByEntity(event: EntityDamageByEntityEvent) {
         val damaged = event.entity
-        val damager = event.damager
+        val damager = responsiblePlayer(event.damager) ?: return
 
-        when (damaged.type) {
-            EntityType.ARMOR_STAND -> {
-                if (damager !is Player) {
-                    return
-                }
-
+        when (damaged) {
+            is ArmorStand -> {
                 if (checkSettingAt(damaged.location.block, damager, RoleSetting.BUILD, false)) {
                     event.isCancelled = true
                 }
                 return
             }
 
-            EntityType.ITEM_FRAME -> {
-                if (damager !is Player) {
-                    return
-                }
-
-                val itemFrame = damaged as ItemFrame
-                val item = itemFrame.item
+            // Includes glow item frames
+            is ItemFrame -> {
+                val item = damaged.item
                 if (item.type != Material.AIR) {
                     // This is a player taking the item out of an item-frame
                     if (checkSettingAt(damaged.location.block, damager, RoleSetting.CONTAINER, false)
@@ -142,19 +143,8 @@ class RegionRoleSettingEnforcer(context: Context<Regions?>?) : Listener<Regions?
      */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     fun onHangingBreakByEntity(event: HangingBreakByEntityEvent) {
-        val remover = event.remover
-        var player: Player? = null
-
-        if (remover is Player) {
-            player = remover
-        } else if (remover is Projectile) {
-            val shooter = remover.shooter
-            if (shooter is Player) {
-                player = shooter
-            }
-        }
-
-        if (player != null && checkSettingAt(event.entity.location, player, RoleSetting.BUILD, false)) {
+        val player = responsiblePlayer(event.remover) ?: return
+        if (checkSettingAt(event.entity.location, player, RoleSetting.BUILD, false)) {
             event.isCancelled = true
         }
     }
@@ -206,7 +196,7 @@ class RegionRoleSettingEnforcer(context: Context<Regions?>?) : Listener<Regions?
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     fun onPlayerInteractEntity(event: PlayerInteractEntityEvent) {
         val entity = event.rightClicked
-        if (entity.type != EntityType.ITEM_FRAME) {
+        if (entity !is ItemFrame) {
             return
         }
 
