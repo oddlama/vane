@@ -185,7 +185,7 @@ class RegionRoleSettingEnforcer(context: Context<Regions?>?) : Listener<Regions?
      */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     fun onPlayerBucketEmpty(event: PlayerBucketEmptyEvent) {
-        if (checkSettingAt(event.blockClicked, event.player, RoleSetting.BUILD, false)) {
+        if (checkSettingAt(event.block, event.player, RoleSetting.BUILD, false)) {
             event.isCancelled = true
         }
     }
@@ -195,7 +195,7 @@ class RegionRoleSettingEnforcer(context: Context<Regions?>?) : Listener<Regions?
      */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     fun onPlayerBucketFill(event: PlayerBucketFillEvent) {
-        if (checkSettingAt(event.blockClicked, event.player, RoleSetting.BUILD, false)) {
+        if (checkSettingAt(event.block, event.player, RoleSetting.BUILD, false)) {
             event.isCancelled = true
         }
     }
