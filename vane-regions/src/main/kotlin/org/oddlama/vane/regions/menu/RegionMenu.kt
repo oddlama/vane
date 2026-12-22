@@ -155,7 +155,9 @@ class RegionMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context
 
             module!!.menus?.enterRegionNameMenu
                 ?.create(p, region.name() ?: "", Function2 { player2: Player?, name: String? ->
-                    if (player2 == null) return@Function2 Menu.ClickResult.ERROR
+                    if (player2 == null || !module!!.mayAdministrate(player2, region)) {
+                        return@Function2 Menu.ClickResult.ERROR
+                    }
                     region.name(name)
                     // Update map marker
                     module!!.updateMarker(region)
@@ -186,7 +188,10 @@ class RegionMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context
                     if (player2 == null || !module!!.mayAdministrate(player2, region)) {
                         return@confirm Menu.ClickResult.ERROR
                     }
-                    module!!.removeRegion(region)
+                    // The menu only closes on the next tick, so this can be clicked more than once.
+                    if (!module!!.removeRegion(region)) {
+                        return@confirm Menu.ClickResult.ERROR
+                    }
 
                     // Give back money
                     val tempSel = RegionSelection(module!!)
@@ -238,11 +243,13 @@ class RegionMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context
                 { r: RegionGroup? -> itemSelectRegionGroup.item("§a§l" + r!!.name()) },
                 filter,
                 { player2: Player?, m: Menu?, group: RegionGroup? ->
-                    if (player2 == null || !module!!.mayAdministrate(player2, region)) {
+                    if (player2 == null || !module!!.mayAdministrate(player2, region) ||
+                        !module!!.mayAdministrate(player2, group!!)
+                    ) {
                         return@genericSelector Menu.ClickResult.ERROR
                     }
                     m!!.close(player2)
-                    region.regionGroupId(group!!.id())
+                    region.regionGroupId(group.id())
                     markPersistentStorageDirty()
                     menu.open(player2)
                     Menu.ClickResult.SUCCESS

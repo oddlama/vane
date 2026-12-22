@@ -1,6 +1,7 @@
 package org.oddlama.vane.core.misc
 
 import com.destroystokyo.paper.profile.ProfileProperty
+import io.papermc.paper.configuration.GlobalConfiguration
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -33,6 +34,12 @@ class AuthMultiplexer(context: Context<Core?>?) : Listener<Core?>(context), Plug
     @Persistent
     var storageAuthMultiplexerId: MutableMap<UUID?, Int?> = mutableMapOf()
 
+    /** Names of original players as last reported by the proxy, by their UUID. */
+    private val originalNames = mutableMapOf<UUID, String>()
+
+    /** Whether a refused message was reported already. */
+    private var warnedRejected = false
+
     /** Registers incoming plugin message channel. */
     override fun onEnable() {
         super.onEnable()
@@ -60,8 +67,9 @@ class AuthMultiplexer(context: Context<Core?>?) : Listener<Core?>(context), Plug
     fun authMultiplexPlayerName(uuid: UUID?): String? {
         val originalPlayerId = storageAuthMultiplex[uuid] ?: return null
         val multiplexerId = storageAuthMultiplexerId[uuid] ?: return null
-        val originalPlayer = module!!.server.getOfflinePlayer(originalPlayerId)
-        return "§7[$multiplexerId]§r ${originalPlayer.name}"
+        // This server only knows the name if the original player was here before.
+        val name = module!!.server.getOfflinePlayer(originalPlayerId).name ?: originalNames[originalPlayerId] ?: return null
+        return "§7[$multiplexerId]§r $name"
     }
 
     /** Applies multiplexed display name and skin to a player if mapping exists. */
@@ -97,18 +105,49 @@ class AuthMultiplexer(context: Context<Core?>?) : Listener<Core?>(context), Plug
         tryInitMultiplexedPlayerName(event.player)
     }
 
+    /** Secret shared with the proxy, empty when none is configured. Used even if forwarding itself is off. */
+    private fun forwardingSecret(): ByteArray =
+        GlobalConfiguration.get().proxies.velocity.secret.orEmpty().toByteArray()
+
+    /** Reports a refused message, but only the first one, since clients can send any number of them. */
+    private fun warnRejected(player: Player) {
+        if (warnedRejected) return
+        warnedRejected = true
+        module!!.log.warning(
+            "[multiplex] Refused a message without a valid signature, received via ${player.name}. It was either " +
+                    "forged by a client, or vane-velocity is outdated, or proxies.velocity.secret in " +
+                    "paper-global.yml does not match the forwarding secret of Velocity. Further ones are not logged."
+        )
+    }
+
     /** Receives multiplex registration payloads from proxy and updates mappings. */
     @Synchronized
     override fun onPluginMessageReceived(channel: String, player: Player, bytes: ByteArray) {
         if (channel != CHANNEL_AUTH_MULTIPLEX) return
 
+        // Players can send messages on any channel, so only trust what the proxy signed.
+        val payload = AuthMultiplexSignature.open(bytes, forwardingSecret())
+        if (payload == null) {
+            warnRejected(player)
+            return
+        }
+
         try {
-            DataInputStream(ByteArrayInputStream(bytes)).use { input ->
+            DataInputStream(ByteArrayInputStream(payload)).use { input ->
                 val multiplexerId = input.readInt()
                 val oldUuid = UUID.fromString(input.readUTF())
                 val oldName = input.readUTF()
                 val newUuid = UUID.fromString(input.readUTF())
                 val newName = input.readUTF()
+
+                // The proxy repeats this on every connect. If nothing changed, joining already applied it.
+                val previousName = authMultiplexPlayerName(newUuid)
+                originalNames[oldUuid] = oldName
+                if (storageAuthMultiplex[newUuid] == oldUuid && storageAuthMultiplexerId[newUuid] == multiplexerId &&
+                    authMultiplexPlayerName(newUuid) == previousName
+                ) {
+                    return
+                }
 
                 module!!.log.info(
                     "[multiplex] Registered auth multiplexed player {$newUuid, $newName} " +

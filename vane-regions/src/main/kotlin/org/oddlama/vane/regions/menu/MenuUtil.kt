@@ -43,7 +43,19 @@ internal fun Regions.administrableRegionGroups(
 }
 
 /**
+ * Runs [action] if [player] may administrate [group] right now, and is an error otherwise. Menus stay
+ * open while permissions change, so every callback that changes something has to check again.
+ */
+internal inline fun Regions.asAdministrator(
+    player: Player?,
+    group: RegionGroup,
+    action: (Player) -> Menu.ClickResult
+): Menu.ClickResult =
+    if (player == null || !mayAdministrate(player, group)) Menu.ClickResult.ERROR else action(player)
+
+/**
  * Creates a toggle [MenuItem] at [2 * 9 + col] that flips a boolean setting.
+ * [mayToggle] — whether the clicking player is allowed to change the setting.
  * [hasOverride] — whether the server forces the setting (blocks toggling and shows a hint).
  * [getSetting] — current value of the setting.
  * [onToggle] — called when the player clicks and there is no override; should persist the new value.
@@ -52,11 +64,12 @@ internal fun menuItemSettingToggle(
     col: Int,
     itemToggleOn: TranslatedItemStack<*>,
     itemToggleOff: TranslatedItemStack<*>,
+    mayToggle: (Player) -> Boolean,
     hasOverride: () -> Boolean,
     getSetting: () -> Boolean,
     onToggle: () -> Unit
-): MenuItem = object : MenuItem(2 * 9 + col, null, Function3 { _: Player?, menu: Menu?, _: MenuItem? ->
-    if (hasOverride()) return@Function3 Menu.ClickResult.ERROR
+): MenuItem = object : MenuItem(2 * 9 + col, null, Function3 { player: Player?, menu: Menu?, _: MenuItem? ->
+    if (player == null || !mayToggle(player) || hasOverride()) return@Function3 Menu.ClickResult.ERROR
     onToggle()
     requireNotNull(menu).update()
     Menu.ClickResult.SUCCESS

@@ -52,14 +52,16 @@ class Maintenance(private val plugin: VaneProxyPlugin) {
      */
     fun enabled(): Boolean = enabled
 
-    /** Enables maintenance immediately and disconnects all connected players. */
+    /** Enables maintenance immediately and disconnects all players who may not bypass it. */
     fun enable() {
         enabled = true
 
-        // Kick all players
+        // Kick all players without the bypass permission
         val kickMessage = formatMessage(MESSAGE_KICK)
         plugin.proxy.players?.forEach { player ->
-            player?.disconnect(kickMessage)
+            if (player != null && !plugin.proxy.hasPermission(player.uniqueId, BYPASS_PERMISSION)) {
+                player.disconnect(kickMessage)
+            }
         }
 
         plugin.getLogger().log(Level.INFO, "Maintenance enabled!")
@@ -359,6 +361,9 @@ class Maintenance(private val plugin: VaneProxyPlugin) {
     }
 
     companion object {
+        /** Lets players stay connected and join while maintenance is active. */
+        const val BYPASS_PERMISSION: String = "vane_proxy.bypass_maintenance"
+
         /** Countdown points (in milliseconds) at which notifications are emitted. */
         val NOTIFY_TIMES: LongArray = longArrayOf(
             240 * 60000L,

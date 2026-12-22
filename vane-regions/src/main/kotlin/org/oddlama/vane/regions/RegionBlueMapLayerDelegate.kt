@@ -9,6 +9,7 @@ import de.bluecolored.bluemap.api.math.Shape
 import org.bukkit.World
 import org.bukkit.plugin.Plugin
 import org.oddlama.vane.regions.region.Region
+import org.oddlama.vane.util.TextUtil
 import java.util.*
 import java.util.function.Consumer
 
@@ -103,9 +104,12 @@ class RegionBlueMapLayerDelegate(private val parent: RegionBlueMapLayer) {
             (max.z + 1).toDouble()
         )
 
+        val escapedName = TextUtil.escapeHtml(region.name())
         val marker = ExtrudeMarker.builder()
             .shape(shape, min.y.toFloat(), (max.y + 1).toFloat())
             .label(parent.langMarkerLabel?.str(region.name()) ?: region.name())
+            // Rendered as HTML, and defaults to the unescaped label.
+            .detail(escapedName?.let { parent.langMarkerLabel?.str(it) ?: it }.orEmpty())
             .lineWidth(parent.configLineWidth)
             .lineColor(Color(parent.configLineColor, parent.configLineOpacity.toFloat()))
             .fillColor(Color(parent.configFillColor, parent.configFillOpacity.toFloat()))

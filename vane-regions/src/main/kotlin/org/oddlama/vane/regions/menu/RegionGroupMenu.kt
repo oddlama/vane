@@ -362,11 +362,13 @@ class RegionGroupMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(co
             val p = player!!
             menu!!.close(p)
             module!!.menus?.enterRoleNameMenu?.create(p) { player2: Player?, name: String? ->
-                val role = Role(name, Role.RoleType.NORMAL)
-                group.addRole(role)
-                markPersistentStorageDirty()
-                player2?.let { module!!.menus?.roleMenu?.create(group, role, it)?.open(it) }
-                Menu.ClickResult.SUCCESS
+                module!!.asAdministrator(player2, group) { admin ->
+                    val role = Role(name, Role.RoleType.NORMAL)
+                    group.addRole(role)
+                    markPersistentStorageDirty()
+                    module!!.menus?.roleMenu?.create(group, role, admin)?.open(admin)
+                    Menu.ClickResult.SUCCESS
+                }
             }
                 ?.onNaturalClose { player2: Player? -> player2?.let { menu.open(it) } }
                 ?.open(p)
@@ -432,6 +434,7 @@ class RegionGroupMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(co
                 col,
                 itemSettingToggleOn,
                 itemSettingToggleOff,
+                { module!!.mayAdministrate(it, group) },
                 { setting.hasOverride() },
                 { group.getSetting(setting) },
                 {

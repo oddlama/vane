@@ -31,6 +31,7 @@ import org.oddlama.vane.core.persistent.PersistentSerializer
 import org.oddlama.vane.core.persistent.WorldStorageGuard
 import org.oddlama.vane.core.persistent.readStoredJsonRecords
 import org.oddlama.vane.core.persistent.storedUuidsByPrefix
+import org.oddlama.vane.regions.event.RegionBorderEnforcer
 import org.oddlama.vane.regions.event.RegionEnvironmentSettingEnforcer
 import org.oddlama.vane.regions.event.RegionRoleSettingEnforcer
 import org.oddlama.vane.regions.event.RegionSelectionListener
@@ -561,12 +562,14 @@ class Regions : Module<Regions?>() {
 
     /**
      * Removes a region from storage, indexes, markers, and dependent menus.
+     *
+     * @return `false` when the region was already removed.
      */
-    fun removeRegion(region: Region) {
+    fun removeRegion(region: Region): Boolean {
         // Remove region from storage
         if (regions.remove(region.id()) == null) {
             // Was already removed
-            return
+            return false
         }
 
         // Force update storage now, as a precaution.
@@ -587,6 +590,7 @@ class Regions : Module<Regions?>() {
 
         // Remove map marker
         removeMarker(region.id()!!)
+        return true
     }
 
     /**
@@ -758,6 +762,7 @@ class Regions : Module<Regions?>() {
 
         RegionEnvironmentSettingEnforcer(this)
         RegionRoleSettingEnforcer(this)
+        RegionBorderEnforcer(this)
 
         RegionSelectionListener(this)
         dynmapLayer = RegionDynmapLayer(this)

@@ -147,9 +147,11 @@ class ProxyLink(context: Context<BusyBar?>) : ModuleComponent<BusyBar?>(context)
     override fun action(player: UUID, action: String, by: String, reply: (Boolean) -> Unit) {
         val scheduled = onMainThread {
             val hook = busybar.adminHook
+            val access = busybar.access
             reply(
                 when {
-                    action == "autostop.abort" && hook != null -> {
+                    // The proxy only knows the permissions on the server the player is on, maybe another one.
+                    action == "autostop.abort" && hook != null && access.has(player, access.actionAutostopAbort) -> {
                         hook.abort(by.ifEmpty { "busybar:proxy" })
                         true
                     }

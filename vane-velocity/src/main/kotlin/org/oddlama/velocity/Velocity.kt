@@ -12,6 +12,7 @@ import com.velocitypowered.proxy.VelocityServer
 import com.velocitypowered.proxy.network.ConnectionManager
 import org.bstats.velocity.Metrics
 import org.oddlama.vane.proxycore.VaneProxyPlugin
+import org.oddlama.vane.proxycore.listeners.PreLoginEvent.Companion.encodeAuthMultiplexPlayer
 import org.oddlama.vane.proxycore.log.Slf4jCompatLogger
 import org.oddlama.vane.proxycore.util.VERSION
 import org.oddlama.velocity.commands.BusyBar
@@ -22,6 +23,7 @@ import org.oddlama.velocity.listeners.*
 import org.slf4j.Logger
 import java.net.InetSocketAddress
 import java.nio.file.Path
+import java.util.UUID
 import java.util.function.BiConsumer
 import java.util.logging.Level
 
@@ -52,6 +54,10 @@ class Velocity @Inject constructor(
      */
     val rawProxy: ProxyServer
 
+    /** Secret shared with the backends for player info forwarding, empty when there is none. */
+    val forwardingSecret: ByteArray
+        get() = (rawProxy as? VelocityServer)?.configuration?.forwardingSecret ?: ByteArray(0)
+
     // bStats
     /**
      * bStats factory retained so metrics can be initialized during plugin startup.
@@ -67,6 +73,23 @@ class Velocity @Inject constructor(
 
         this.rawProxy = server
         this.dataFolder = dataDir.toFile()
+    }
+
+    /**
+     * Returns the signed message that registers the multiplexed player [uuid] with a backend, or null
+     * when they are not multiplexed or there is no secret to sign it with.
+     */
+    fun multiplexMessage(uuid: UUID): ByteArray? {
+        val player = multiplexedPlayers[uuid] ?: return null
+        val secret = forwardingSecret
+        if (secret.isEmpty()) {
+            getLogger().log(
+                Level.WARNING,
+                "Velocity has no forwarding secret, so backends cannot be told about multiplexed players"
+            )
+            return null
+        }
+        return encodeAuthMultiplexPlayer(player, secret)
     }
 
     /**
@@ -91,6 +114,8 @@ class Velocity @Inject constructor(
         eventManager.register(this, ProxyLoginListener(this))
         eventManager.register(this, ProxyDisconnectListener(this))
         eventManager.register(this, ProxyBusyBarListener(this))
+        eventManager.register(this, ProxyPluginMessageListener())
+        eventManager.register(this, ProxyServerPostConnectListener(this))
 
         maintenance.load()
         busyBar.start()

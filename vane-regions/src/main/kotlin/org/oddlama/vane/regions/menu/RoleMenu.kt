@@ -246,13 +246,13 @@ class RoleMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context.n
             roleMenu.add(menuItemRemovePlayer(group, role))
         }
 
-        addMenuItemSetting(roleMenu, role, 0, itemSettingInfoAdmin, RoleSetting.ADMIN)
-        addMenuItemSetting(roleMenu, role, 2, itemSettingInfoBuild, RoleSetting.BUILD)
-        addMenuItemSetting(roleMenu, role, 4, itemSettingInfoUse, RoleSetting.USE)
-        addMenuItemSetting(roleMenu, role, 5, itemSettingInfoContainer, RoleSetting.CONTAINER)
+        addMenuItemSetting(roleMenu, group, role, 0, itemSettingInfoAdmin, RoleSetting.ADMIN)
+        addMenuItemSetting(roleMenu, group, role, 2, itemSettingInfoBuild, RoleSetting.BUILD)
+        addMenuItemSetting(roleMenu, group, role, 4, itemSettingInfoUse, RoleSetting.USE)
+        addMenuItemSetting(roleMenu, group, role, 5, itemSettingInfoContainer, RoleSetting.CONTAINER)
 
         if (module!!.vanePortalsAvailable) {
-            addMenuItemSetting(roleMenu, role, 8, itemSettingInfoPortal, RoleSetting.PORTAL)
+            addMenuItemSetting(roleMenu, group, role, 8, itemSettingInfoPortal, RoleSetting.PORTAL)
         }
 
         roleMenu.onNaturalClose { player2: Player? ->
@@ -270,12 +270,14 @@ class RoleMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context.n
             val p = player!!
             menu!!.close(p)
             module!!.menus?.enterRoleNameMenu?.create(p, role.name() ?: "") { player2: Player?, name: String? ->
-                role.name(name)
-                markPersistentStorageDirty()
+                module!!.asAdministrator(player2, group) { admin ->
+                    role.name(name)
+                    markPersistentStorageDirty()
 
-                // Open new menu because of possibly changed title
-                player2?.let { module!!.menus?.roleMenu?.create(group, role, it)?.open(it) }
-                Menu.ClickResult.SUCCESS
+                    // Open new menu because of possibly changed title
+                    module!!.menus?.roleMenu?.create(group, role, admin)?.open(admin)
+                    Menu.ClickResult.SUCCESS
+                }
             }
                 ?.onNaturalClose { player2: Player? ->
                     player2?.let {
@@ -298,9 +300,11 @@ class RoleMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context.n
                 langDeleteConfirmTitle!!.str(),
                 itemDeleteConfirmAccept.item(),
                 { player2: Player? ->
-                    group.removeRole(role.id()!!)
-                    markPersistentStorageDirty()
-                    Menu.ClickResult.SUCCESS
+                    module!!.asAdministrator(player2, group) {
+                        group.removeRole(role.id()!!)
+                        markPersistentStorageDirty()
+                        Menu.ClickResult.SUCCESS
+                    }
                 },
                 itemDeleteConfirmCancel.item(),
                 { player2: Player? -> player2?.let { menu.open(it) } }
@@ -330,10 +334,13 @@ class RoleMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context.n
                 },
                 filter,
                 { player2: Player?, m: Menu?, p: OfflinePlayer? ->
-                    allPlayers.remove(p)
-                    m!!.update()
-                    group.playerToRole()!![p!!.uniqueId] = role.id()
-                    Menu.ClickResult.SUCCESS
+                    module!!.asAdministrator(player2, group) {
+                        allPlayers.remove(p)
+                        m!!.update()
+                        group.playerToRole()!![p!!.uniqueId] = role.id()
+                        markPersistentStorageDirty()
+                        Menu.ClickResult.SUCCESS
+                    }
                 },
                 { player2: Player? -> player2?.let { menu.open(it) } }
             ).open(player)
@@ -362,10 +369,13 @@ class RoleMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context.n
                 },
                 filter,
                 { player2: Player?, m: Menu?, p: OfflinePlayer? ->
-                    allPlayers.remove(p)
-                    m!!.update()
-                    group.playerToRole()!!.remove(p!!.uniqueId)
-                    Menu.ClickResult.SUCCESS
+                    module!!.asAdministrator(player2, group) {
+                        allPlayers.remove(p)
+                        m!!.update()
+                        group.playerToRole()!!.remove(p!!.uniqueId)
+                        markPersistentStorageDirty()
+                        Menu.ClickResult.SUCCESS
+                    }
                 },
                 { player2: Player? -> player2?.let { menu.open(it) } }
             ).open(player)
@@ -378,6 +388,7 @@ class RoleMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context.n
      */
     private fun addMenuItemSetting(
         roleMenu: Menu,
+        group: RegionGroup,
         role: Role,
         col: Int,
         itemInfo: TranslatedItemStack<*>,
@@ -395,6 +406,7 @@ class RoleMenu(context: Context<Regions?>) : ModuleComponent<Regions?>(context.n
                 col,
                 itemSettingToggleOn,
                 itemSettingToggleOff,
+                { module!!.mayAdministrate(it, group) },
                 { setting.hasOverride() || setting == RoleSetting.ADMIN },
                 { role.getSetting(setting) },
                 {

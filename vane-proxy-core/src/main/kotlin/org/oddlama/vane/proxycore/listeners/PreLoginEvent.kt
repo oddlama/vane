@@ -1,10 +1,9 @@
 package org.oddlama.vane.proxycore.listeners
 
-import org.oddlama.vane.proxycore.Maintenance
 import org.oddlama.vane.proxycore.Util
 import org.oddlama.vane.proxycore.VaneProxyPlugin
+import org.oddlama.vane.proxycore.util.AuthMultiplexSignature
 import org.oddlama.vane.proxycore.config.AuthMultiplex
-import org.oddlama.vane.proxycore.config.IVaneProxyServerInfo
 import org.oddlama.vane.proxycore.util.Resolve.resolveUuid
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -54,11 +53,6 @@ abstract class PreLoginEvent(@JvmField var plugin: VaneProxyPlugin) : ProxyEvent
             return
         } catch (e: URISyntaxException) {
             plugin.getLogger().log(Level.WARNING, "Failed to resolve UUID for player '$playerName'", e)
-            return
-        }
-
-        if (!plugin.canJoinMaintenance(uuid)) {
-            this.cancel(plugin.maintenance.formatMessage(Maintenance.MESSAGE_CONNECT))
             return
         }
 
@@ -137,16 +131,16 @@ abstract class PreLoginEvent(@JvmField var plugin: VaneProxyPlugin) : ProxyEvent
             "§cYou have no permission to use this auth multiplexer!"
 
         /**
-         * Sends multiplexed player metadata to [server] via plugin messaging.
+         * Encodes multiplexed player metadata as a signed plugin message for backends.
          *
-         * @param server destination backend server.
          * @param multiplexedPlayer multiplexed identity payload.
+         * @param secret the player info forwarding secret shared with the backend, to sign the message.
          */
         @JvmStatic
-        fun registerAuthMultiplexPlayer(
-            server: IVaneProxyServerInfo,
-            multiplexedPlayer: MultiplexedPlayer
-        ) {
+        fun encodeAuthMultiplexPlayer(
+            multiplexedPlayer: MultiplexedPlayer,
+            secret: ByteArray
+        ): ByteArray {
             val stream = ByteArrayOutputStream()
             val out = DataOutputStream(stream)
 
@@ -162,7 +156,7 @@ abstract class PreLoginEvent(@JvmField var plugin: VaneProxyPlugin) : ProxyEvent
                     .log(Level.SEVERE, "Failed to write multiplexed player data", e)
             }
 
-            server.sendData(stream.toByteArray())
+            return AuthMultiplexSignature.sign(stream.toByteArray(), secret)
         }
     }
 }

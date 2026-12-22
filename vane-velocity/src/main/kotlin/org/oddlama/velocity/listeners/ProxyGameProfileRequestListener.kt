@@ -3,7 +3,6 @@ package org.oddlama.velocity.listeners
 import com.velocitypowered.api.event.Subscribe
 import com.velocitypowered.api.event.player.GameProfileRequestEvent
 import com.velocitypowered.api.util.GameProfile
-import org.oddlama.vane.proxycore.listeners.PreLoginEvent.Companion.registerAuthMultiplexPlayer
 import org.oddlama.velocity.Util.getServerForHost
 import org.oddlama.velocity.Velocity
 import org.oddlama.velocity.compat.VelocityCompatServerInfo
@@ -47,9 +46,13 @@ class ProxyGameProfileRequestListener(private val velocity: Velocity) {
         val tamperedProfile = GameProfile(player.newUuid, player.newName, profile.properties)
         event.gameProfile = tamperedProfile
 
-        val server = getServerForHost(velocity.rawProxy, virtualHost)
-        val serverInfo = VelocityCompatServerInfo(server)
-        registerAuthMultiplexPlayer(serverInfo, player)
+        // Backends are told once the player is connected to them, see ProxyServerPostConnectListener. When
+        // someone else is already on the first one, tell it now, so the name is right in the join message.
+        velocity.multiplexedPlayers[player.newUuid] = player
+        val message = velocity.multiplexMessage(player.newUuid)
+        if (message != null) {
+            VelocityCompatServerInfo(getServerForHost(velocity.rawProxy, virtualHost)).sendData(message)
+        }
 
         // Now we can finally put our player in `multiplexed_uuids` :)
         velocity.multiplexedUuids[player.newUuid] = player.originalUuid
