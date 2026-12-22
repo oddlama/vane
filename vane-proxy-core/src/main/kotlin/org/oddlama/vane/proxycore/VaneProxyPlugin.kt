@@ -11,6 +11,7 @@ import org.oddlama.vane.proxycore.util.OnlineProbe
 import java.io.File
 import java.net.InetSocketAddress
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.logging.Level
 
@@ -44,6 +45,12 @@ abstract class VaneProxyPlugin {
 
     /** Mapping of generated multiplexed UUIDs back to original UUIDs. */
     val multiplexedUuids: LinkedHashMap<UUID?, UUID?> = LinkedHashMap()
+
+    /**
+     * Multiplexed players that logged in since the proxy started, by generated UUID. Entries stay when
+     * players leave: they are the same next time, and there is at most one per secondary character.
+     */
+    val multiplexedPlayers: MutableMap<UUID, MultiplexedPlayer> = ConcurrentHashMap()
 
     /** Multiplexed players awaiting backend registration. */
     @JvmField

@@ -34,6 +34,9 @@ class AuthMultiplexer(context: Context<Core?>?) : Listener<Core?>(context), Plug
     @Persistent
     var storageAuthMultiplexerId: MutableMap<UUID?, Int?> = mutableMapOf()
 
+    /** Names of original players as last reported by the proxy, by their UUID. */
+    private val originalNames = mutableMapOf<UUID, String>()
+
     /** Whether a refused message was reported already. */
     private var warnedRejected = false
 
@@ -64,8 +67,9 @@ class AuthMultiplexer(context: Context<Core?>?) : Listener<Core?>(context), Plug
     fun authMultiplexPlayerName(uuid: UUID?): String? {
         val originalPlayerId = storageAuthMultiplex[uuid] ?: return null
         val multiplexerId = storageAuthMultiplexerId[uuid] ?: return null
-        val originalPlayer = module!!.server.getOfflinePlayer(originalPlayerId)
-        return "§7[$multiplexerId]§r ${originalPlayer.name}"
+        // This server only knows the name if the original player was here before.
+        val name = module!!.server.getOfflinePlayer(originalPlayerId).name ?: originalNames[originalPlayerId] ?: return null
+        return "§7[$multiplexerId]§r $name"
     }
 
     /** Applies multiplexed display name and skin to a player if mapping exists. */
@@ -135,6 +139,15 @@ class AuthMultiplexer(context: Context<Core?>?) : Listener<Core?>(context), Plug
                 val oldName = input.readUTF()
                 val newUuid = UUID.fromString(input.readUTF())
                 val newName = input.readUTF()
+
+                // The proxy repeats this on every connect. If nothing changed, joining already applied it.
+                val previousName = authMultiplexPlayerName(newUuid)
+                originalNames[oldUuid] = oldName
+                if (storageAuthMultiplex[newUuid] == oldUuid && storageAuthMultiplexerId[newUuid] == multiplexerId &&
+                    authMultiplexPlayerName(newUuid) == previousName
+                ) {
+                    return
+                }
 
                 module!!.log.info(
                     "[multiplex] Registered auth multiplexed player {$newUuid, $newName} " +

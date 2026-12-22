@@ -5,7 +5,6 @@ import org.oddlama.vane.proxycore.Util
 import org.oddlama.vane.proxycore.VaneProxyPlugin
 import org.oddlama.vane.proxycore.util.AuthMultiplexSignature
 import org.oddlama.vane.proxycore.config.AuthMultiplex
-import org.oddlama.vane.proxycore.config.IVaneProxyServerInfo
 import org.oddlama.vane.proxycore.util.Resolve.resolveUuid
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
@@ -138,18 +137,16 @@ abstract class PreLoginEvent(@JvmField var plugin: VaneProxyPlugin) : ProxyEvent
             "§cYou have no permission to use this auth multiplexer!"
 
         /**
-         * Sends multiplexed player metadata to [server] via plugin messaging.
+         * Encodes multiplexed player metadata as a signed plugin message for backends.
          *
-         * @param server destination backend server.
          * @param multiplexedPlayer multiplexed identity payload.
          * @param secret the player info forwarding secret shared with the backend, to sign the message.
          */
         @JvmStatic
-        fun registerAuthMultiplexPlayer(
-            server: IVaneProxyServerInfo,
+        fun encodeAuthMultiplexPlayer(
             multiplexedPlayer: MultiplexedPlayer,
             secret: ByteArray
-        ) {
+        ): ByteArray {
             val stream = ByteArrayOutputStream()
             val out = DataOutputStream(stream)
 
@@ -165,7 +162,7 @@ abstract class PreLoginEvent(@JvmField var plugin: VaneProxyPlugin) : ProxyEvent
                     .log(Level.SEVERE, "Failed to write multiplexed player data", e)
             }
 
-            server.sendData(AuthMultiplexSignature.sign(stream.toByteArray(), secret))
+            return AuthMultiplexSignature.sign(stream.toByteArray(), secret)
         }
     }
 }
