@@ -31,6 +31,7 @@ import org.oddlama.vane.core.persistent.PersistentSerializer
 import org.oddlama.vane.core.persistent.WorldStorageGuard
 import org.oddlama.vane.core.persistent.readStoredJsonRecords
 import org.oddlama.vane.core.persistent.storedUuidsByPrefix
+import org.oddlama.vane.regions.event.RegionBorderEnforcer
 import org.oddlama.vane.regions.event.RegionEnvironmentSettingEnforcer
 import org.oddlama.vane.regions.event.RegionRoleSettingEnforcer
 import org.oddlama.vane.regions.event.RegionSelectionListener
@@ -761,6 +762,7 @@ class Regions : Module<Regions?>() {
 
         RegionEnvironmentSettingEnforcer(this)
         RegionRoleSettingEnforcer(this)
+        RegionBorderEnforcer(this)
 
         RegionSelectionListener(this)
         dynmapLayer = RegionDynmapLayer(this)
