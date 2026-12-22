@@ -431,8 +431,11 @@ class BridgeServer(private val host: Host, private val heads: Heads, private val
         /** A poll session not polled for this long is ended. */
         const val SESSION_TIMEOUT_MS = 60_000L
 
-        /** Bridges one player can have connected at once, streams and poll sessions together. */
-        const val MAX_BRIDGES_PER_PLAYER = 8
+        /**
+         * Bridges one player can have connected at once, streams and poll sessions together. Enough for
+         * two devices that each reconnect before their lost connection is noticed.
+         */
+        const val MAX_BRIDGES_PER_PLAYER = 4
 
         /** Seconds between checks for expired poll sessions. */
         private const val SWEEP_SECONDS = 10L
