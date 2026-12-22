@@ -22,7 +22,12 @@ import org.oddlama.vane.regions.region.Region
  * These events have no player whose role could be checked, so what counts is where the mechanism
  * stands: it may affect unclaimed land and regions of the same owner, but no one else's region.
  */
-class RegionBorderEnforcer(context: Context<Regions?>?) : Listener<Regions?>(context) {
+class RegionBorderEnforcer(context: Context<Regions?>) : Listener<Regions?>(
+    context.group(
+        "BorderProtection",
+        "Prevent pistons, flowing liquids, dispensers and hoppers outside of a region from affecting it. Mechanisms in regions of the same owner are always allowed. Disable this if existing builds rely on crossing region borders."
+    )
+) {
     /**
      * Owning regions module instance.
      */
