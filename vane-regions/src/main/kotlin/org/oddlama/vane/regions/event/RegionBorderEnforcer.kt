@@ -1,16 +1,22 @@
 package org.oddlama.vane.regions.event
 
+import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.block.data.Directional
+import org.bukkit.entity.Projectile
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.block.BlockDispenseEvent
 import org.bukkit.event.block.BlockFromToEvent
 import org.bukkit.event.block.BlockPistonExtendEvent
 import org.bukkit.event.block.BlockPistonRetractEvent
+import org.bukkit.event.entity.LingeringPotionSplashEvent
+import org.bukkit.event.entity.PotionSplashEvent
+import org.bukkit.event.entity.ProjectileHitEvent
 import org.bukkit.event.inventory.InventoryMoveItemEvent
 import org.bukkit.inventory.Inventory
+import org.bukkit.projectiles.BlockProjectileSource
 import org.oddlama.vane.core.Listener
 import org.oddlama.vane.core.module.Context
 import org.oddlama.vane.regions.Regions
@@ -98,6 +104,63 @@ class RegionBorderEnforcer(context: Context<Regions?>) : Listener<Regions?>(
 
         val facing = (dispenser.blockData as? Directional)?.facing ?: return
         if (isForeign(dispenser, dispenser.getRelative(facing))) {
+            event.isCancelled = true
+        }
+    }
+
+    /**
+     * Returns the dispenser that shot [projectile], if it was one.
+     */
+    private fun dispenserOf(projectile: Projectile): Block? = (projectile.shooter as? BlockProjectileSource)?.block
+
+    /**
+     * Returns whether a mechanism at [source] must not affect [target].
+     */
+    private fun isForeign(source: Block, target: Location): Boolean {
+        val to = regions.regionAt(target) ?: return false
+        return isForeign(regions.regionAt(source), to)
+    }
+
+    /**
+     * Removes projectiles shot by a dispenser when they hit something in a foreign region.
+     */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    fun onProjectileHit(event: ProjectileHitEvent) {
+        val dispenser = dispenserOf(event.entity) ?: return
+        val foreign = event.hitBlock?.let { isForeign(dispenser, it) }
+            ?: event.hitEntity?.let { isForeign(dispenser, it.location) }
+            ?: false
+        if (foreign) {
+            event.isCancelled = true
+            // It would keep flying otherwise.
+            event.entity.remove()
+        }
+    }
+
+    /**
+     * Shields entities in a foreign region from potions that a dispenser splashed next to it.
+     */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    fun onPotionSplash(event: PotionSplashEvent) {
+        val dispenser = dispenserOf(event.entity) ?: return
+        for (target in event.affectedEntities) {
+            if (isForeign(dispenser, target.location)) {
+                event.setIntensity(target, 0.0)
+            }
+        }
+    }
+
+    /**
+     * Cancels clouds of lingering potions shot by a dispenser when they reach into a foreign region.
+     * The cloud does not know the dispenser, so its effects cannot be cancelled individually later.
+     */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    fun onLingeringPotionSplash(event: LingeringPotionSplashEvent) {
+        val dispenser = dispenserOf(event.entity) ?: return
+        val center = event.areaEffectCloud.location
+        val radius = event.areaEffectCloud.radius.toDouble()
+        val offsets = listOf(-radius, 0.0, radius)
+        if (offsets.any { x -> offsets.any { z -> isForeign(dispenser, center.clone().add(x, 0.0, z)) } }) {
             event.isCancelled = true
         }
     }
