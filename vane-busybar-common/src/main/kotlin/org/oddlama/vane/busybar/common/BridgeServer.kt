@@ -32,6 +32,8 @@ import javax.net.ssl.SSLContext
  *   the [SESSION_HEADER] response header, keeps the queue between polls; without it, or when it is
  *   unknown or expired, a new session starts with a `snapshot`. A session counts as a connected
  *   bridge until it goes [SESSION_TIMEOUT_MS] without a poll.
+ * - A player can have [MAX_BRIDGES_PER_PLAYER] bridges connected. One more replaces their oldest poll
+ *   session, which a restarted bridge leaves behind, or is answered 429 when all are streams.
  * - `POST /action` accepts a JSON request such as `{"type":"presence.set","busy":true}`.
  * - `GET /icon` returns the server icon as PNG, with an ETag the snapshot also carries. Behind a
  *   proxy, each bridge gets the icon of the server its owner is on, see [Host.iconKey].
@@ -228,16 +230,16 @@ class BridgeServer(private val host: Host, private val heads: Heads, private val
             query["poll"]?.let { return handlePoll(exchange, player, it, query["session"]) }
             val snapshot = host.snapshot(player) ?: return exchange.sendResponseHeaders(503, -1)
 
-            exchange.responseHeaders.apply {
-                add("Content-Type", "text/event-stream; charset=utf-8")
-                add("Cache-Control", "no-cache")
-            }
-            exchange.sendResponseHeaders(200, 0)
-
             val client = Client(player)
-            clients += client
-            host.onBridgesChanged(player, connectedCount(player))
+            if (!admit(client)) return exchange.sendResponseHeaders(429, -1)
             try {
+                host.onBridgesChanged(player, connectedCount(player))
+                exchange.responseHeaders.apply {
+                    add("Content-Type", "text/event-stream; charset=utf-8")
+                    add("Cache-Control", "no-cache")
+                }
+                exchange.sendResponseHeaders(200, 0)
+
                 val out = exchange.responseBody
                 out.write(frame("snapshot", snapshot).toByteArray())
                 out.flush()
@@ -268,8 +270,11 @@ class BridgeServer(private val host: Host, private val heads: Heads, private val
     private fun handlePoll(exchange: HttpExchange, player: UUID, pollParam: String, sessionId: String?) {
         val waitSeconds = pollParam.toLongOrNull()?.coerceIn(0, MAX_POLL_SECONDS)
             ?: return exchange.sendResponseHeaders(400, -1)
-        val client = sessionId?.let(sessions::get)?.takeIf { it.player == player && !it.ended }
-            ?: (newSession(player) ?: return exchange.sendResponseHeaders(503, -1))
+        var client = sessionId?.let(sessions::get)?.takeIf { it.player == player && !it.ended }
+        if (client == null) {
+            val snapshot = host.snapshot(player) ?: return exchange.sendResponseHeaders(503, -1)
+            client = newSession(player, snapshot) ?: return exchange.sendResponseHeaders(429, -1)
+        }
 
         val body = StringBuilder()
         client.pollLock.lock()
@@ -300,15 +305,28 @@ class BridgeServer(private val host: Host, private val heads: Heads, private val
         if (bytes.isNotEmpty()) exchange.responseBody.write(bytes)
     }
 
-    /** Opens a poll session for [player], its queue starting with a snapshot. Null when there is no snapshot. */
-    private fun newSession(player: UUID): Client? {
-        val snapshot = host.snapshot(player) ?: return null
+    /**
+     * Connects [client] unless its player has [MAX_BRIDGES_PER_PLAYER] bridges already. Their oldest
+     * poll session makes room for it; streams are in use, so with only those it returns false.
+     */
+    private fun admit(client: Client): Boolean = synchronized(clients) {
+        if (connectedCount(client.player) >= MAX_BRIDGES_PER_PLAYER) {
+            endSession(clients.firstOrNull { it.player == client.player && it.session != null } ?: return false)
+        }
+        clients.add(client)
+    }
+
+    /** Opens a poll session for [player], its queue starting with [snapshot]. Null when they have too many bridges. */
+    private fun newSession(player: UUID, snapshot: JSONObject): Client? {
         val id = ByteArray(SESSION_ID_BYTES).also(random::nextBytes)
             .let { Base64.getUrlEncoder().withoutPadding().encodeToString(it) }
         val client = Client(player, id)
         client.queue.offer(frame("snapshot", snapshot))
         sessions[id] = client
-        clients += client
+        if (!admit(client)) {
+            sessions -= id
+            return null
+        }
         host.onBridgesChanged(player, connectedCount(player))
         return client
     }
@@ -412,6 +430,9 @@ class BridgeServer(private val host: Host, private val heads: Heads, private val
 
         /** A poll session not polled for this long is ended. */
         const val SESSION_TIMEOUT_MS = 60_000L
+
+        /** Bridges one player can have connected at once, streams and poll sessions together. */
+        const val MAX_BRIDGES_PER_PLAYER = 8
 
         /** Seconds between checks for expired poll sessions. */
         private const val SWEEP_SECONDS = 10L

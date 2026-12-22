@@ -118,6 +118,30 @@ class BridgeServerPollTest {
     }
 
     @Test
+    fun `a new session replaces the oldest one of a player with too many`() {
+        val opened = List(BridgeServer.MAX_BRIDGES_PER_PLAYER + 1) { poll("poll=0").session() }
+        assertEquals(BridgeServer.MAX_BRIDGES_PER_PLAYER, server.connectedCount(player))
+        assertEquals(opened.last(), poll("poll=0&session=${opened.last()}").session())
+        assertNotEquals(opened.first(), poll("poll=0&session=${opened.first()}").session())
+    }
+
+    @Test
+    fun `streams beyond the limit are refused`() {
+        val request = HttpRequest.newBuilder(URI("$base/events")).header("Authorization", "Bearer $TOKEN").build()
+        val open = List(BridgeServer.MAX_BRIDGES_PER_PLAYER) {
+            http.send(request, HttpResponse.BodyHandlers.ofInputStream())
+        }
+        try {
+            assertTrue(open.all { it.statusCode() == 200 })
+            assertEquals(429, http.send(request, HttpResponse.BodyHandlers.ofString()).statusCode())
+            assertEquals(429, poll("poll=0").statusCode())
+            assertEquals(BridgeServer.MAX_BRIDGES_PER_PLAYER, server.connectedCount(player))
+        } finally {
+            open.forEach { it.body().close() }
+        }
+    }
+
+    @Test
     fun `parses query strings`() {
         assertEquals(mapOf("poll" to "3", "session" to "a b"), BridgeServer.parseQuery("poll=3&session=a%20b&poll=9"))
         assertEquals(mapOf("poll" to ""), BridgeServer.parseQuery("poll"))
