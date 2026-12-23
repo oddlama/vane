@@ -3,7 +3,9 @@ package org.oddlama.vane.regions.event
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.block.Block
+import org.bukkit.block.BlockFace
 import org.bukkit.block.data.Directional
+import org.bukkit.block.data.type.Crafter
 import org.bukkit.entity.Projectile
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -11,11 +13,13 @@ import org.bukkit.event.block.BlockDispenseEvent
 import org.bukkit.event.block.BlockFromToEvent
 import org.bukkit.event.block.BlockPistonExtendEvent
 import org.bukkit.event.block.BlockPistonRetractEvent
+import org.bukkit.event.block.CrafterCraftEvent
 import org.bukkit.event.entity.LingeringPotionSplashEvent
 import org.bukkit.event.entity.PotionSplashEvent
 import org.bukkit.event.entity.ProjectileHitEvent
 import org.bukkit.event.inventory.InventoryMoveItemEvent
 import org.bukkit.inventory.Inventory
+import org.bukkit.inventory.InventoryHolder
 import org.bukkit.projectiles.BlockProjectileSource
 import org.oddlama.vane.core.Listener
 import org.oddlama.vane.core.module.Context
@@ -31,7 +35,7 @@ import org.oddlama.vane.regions.region.Region
 class RegionBorderEnforcer(context: Context<Regions?>) : Listener<Regions?>(
     context.group(
         "BorderProtection",
-        "Prevent pistons, flowing liquids, dispensers and hoppers outside of a region from affecting it. Mechanisms in regions of the same owner are always allowed. Disable this if existing builds rely on crossing region borders."
+        "Prevent pistons, flowing liquids, dispensers, hoppers and crafters outside of a region from affecting it. Mechanisms in regions of the same owner are always allowed. Disable this if existing builds rely on crossing region borders."
     )
 ) {
     /**
@@ -166,7 +170,7 @@ class RegionBorderEnforcer(context: Context<Regions?>) : Listener<Regions?>(
     }
 
     /**
-     * Cancels hoppers and droppers moving items out of or into containers in a foreign region.
+     * Cancels hoppers, droppers and crafters moving items out of or into containers in a foreign region.
      */
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
     fun onInventoryMoveItem(event: InventoryMoveItemEvent) {
@@ -174,6 +178,21 @@ class RegionBorderEnforcer(context: Context<Regions?>) : Listener<Regions?>(
         val other = if (initiator === event.source) event.destination else event.source
         val to = regionAt(other) ?: return
         if (isForeign(regionAt(initiator), to)) {
+            event.isCancelled = true
+        }
+    }
+
+    /**
+     * Cancels crafters filling a container in a foreign region before they use up any ingredients.
+     * Cancelling only the move, see [onInventoryMoveItem], would make them drop the result instead.
+     */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    fun onCrafterCraft(event: CrafterCraftEvent) {
+        val crafter = event.block
+        val orientation = (crafter.blockData as? Crafter)?.orientation ?: return
+        // Orientations are named after the output side, followed by the side the top points to.
+        val target = crafter.getRelative(BlockFace.valueOf(orientation.name.substringBefore('_')))
+        if (isForeign(crafter, target) && target.getState(false) is InventoryHolder) {
             event.isCancelled = true
         }
     }
