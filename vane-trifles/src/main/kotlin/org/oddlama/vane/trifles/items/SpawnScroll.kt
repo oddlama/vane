@@ -45,7 +45,8 @@ class SpawnScroll(context: Context<Trifles?>) : Scroll(context, 6000) {
             world.persistentDataContainer.getOrDefault(Setspawn.IS_SPAWN_WORLD, PersistentDataType.INTEGER, 0) == 1
         }
 
-        // Fallback to the first loaded world if no spawn world marker exists.
-        return (spawnWorld ?: worlds.first()).spawnLocation
+        // Fallback to the first loaded world if no spawn world marker exists. Spawn locations
+        // store block coordinates, so center the player on the spawn block.
+        return (spawnWorld ?: worlds.first()).spawnLocation.add(0.5, 0.0, 0.5)
     }
 }
