@@ -152,7 +152,7 @@ class Permission(context: Context<Permissions?>) : org.oddlama.vane.core.command
                     Commands.argument<OfflinePlayer>("offlinePlayer", OfflinePlayerArgumentType.offlinePlayer()).then(
                         Commands.argument<String>(
                             "permissionGroup",
-                            PermissionGroupArgumentType.permissionGroup(permissionsModule.permissionGroups)
+                            PermissionGroupArgumentType.anyPermissionGroup(permissionsModule.permissionGroups)
                         ).executes { ctx ->
                             removePlayerFromGroup(
                                 ctx.source.sender,
