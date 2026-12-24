@@ -107,7 +107,7 @@ class AuthMultiplexer(context: Context<Core?>?) : Listener<Core?>(context), Plug
 
     /** Secret shared with the proxy, empty when none is configured. Used even if forwarding itself is off. */
     private fun forwardingSecret(): ByteArray =
-        GlobalConfiguration.get().proxies.velocity.secret.orEmpty().toByteArray()
+        GlobalConfiguration.get().proxies.velocity.secret.toByteArray()
 
     /** Reports a refused message, but only the first one, since clients can send any number of them. */
     private fun warnRejected(player: Player) {
